@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title data-en="FastCNC+ · YeePyLabs">FastCNC+ · YeePyLabs</title>
+  <meta name="description" content="3B modelinizden takım yollarını ve G-code'u hazırlayan masaüstü yazılımı. Geliştirme aşamasında.">
+  <meta name="theme-color" content="#b4babf">
+  <link rel="canonical" href="https://yeepylabs.github.io/fastcnc/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://yeepylabs.github.io/fastcnc/">
+  <meta property="og:title" content="FastCNC+">
+  <meta property="og:description" content="3B modelinizden takım yollarını ve G-code'u hazırlayan masaüstü yazılımı. Geliştirme aşamasında.">
+  <meta property="og:image" content="https://yeepylabs.github.io/assets/img/og/fastcnc.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/assets/img/simge.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/img/simge-180.png">
+  <link rel="stylesheet" href="/assets/css/ortak.css">
+  <link rel="stylesheet" href="/assets/css/fastcnc.css">
+  <link rel="stylesheet" href="/assets/css/yalin.css" media="(scripting: none)">
+  <script type="importmap">{"imports":{"three":"/vendor/three/three.module.js","three/addons/":"/vendor/three/addons/"}}</script>
+  <script type="module" src="/assets/js/dil.js" blocking="render"></script>
+  <script type="module" src="/assets/js/gezinme.js"></script>
+</head>
+<body>
+  <canvas id="tuval" aria-hidden="true"></canvas>
+  <main class="kare" data-dunya="fastcnc">
+    <div class="arka"></div>
+    <div class="on">
+      <header class="ust">
+        <a class="ust-ad" href="/">YeePyLabs</a>
+        <nav aria-label="Diğer ürünler" data-en-label="Other products"><a rel="prev" href="/stok/">Stok+</a><a rel="next" href="/robomimar/">RoboMimar</a></nav>
+      </header>
+      <div class="yazi sol hal acik" id="baslangic">
+        <h1>FastCNC+</h1>
+        <p data-en="Desktop software that prepares toolpaths and G-code from your 3D model.">3B modelinizden takım yollarını ve G‑code'u hazırlayan masaüstü yazılımı.</p>
+        <p class="durum" data-en="In development">Geliştirme aşamasında</p>
+        <a class="ikinci" data-en="Details" href="#bilgi">Ayrıntılar</a>
+      </div>
+      <div class="yazi sol hal" id="model">
+        <h2>Model</h2>
+        <p data-en="Open your STEP or STL file. The program recognises holes, pockets and sloped surfaces by itself.">STEP ya da STL dosyanızı açın. Program delikleri, cepleri ve eğimli yüzeyleri kendisi tanır.</p>
+      </div>
+      <div class="yazi sol hal" id="yol">
+        <h2 data-en="Toolpath">Takım yolu</h2>
+        <p data-en="Chooses the operations and tools for you: facing, roughing, rest material, drilling and slopes. Machines the part from two sides when needed.">İşlemleri ve takımları sizin yerinize seçer: yüzey, kaba, kalan malzeme, delik ve eğimli yüzey. Gerekirse parçayı iki taraftan işler.</p>
+      </div>
+      <div class="yazi sol hal" id="kesim-ani">
+        <h2 data-en="Cut">Kesim</h2>
+        <p data-en="The cut you are watching is computed in your browser, from G-code the program wrote.">İzlediğiniz kesim, programın yazdığı G-code'dan tarayıcınızda hesaplanıyor.</p>
+      </div>
+      <div class="yazi sol hal" id="denetim">
+        <h2 data-en="Check">Denetim</h2>
+        <p data-en="The finished G-code is read back and checked for collisions, travel limits, tool load and gouges. If there is an error, export is locked.">Yazılan G-code yeniden okunur; çarpışma, eksen sınırı, takım yükü ve parçaya dalma denetlenir. Hata varsa dışa aktarma kilitlenir.</p>
+        <p class="sar"><label for="kesim" data-en="Wind the cut back">Kesimi geri sarın</label><input id="kesim" type="range" min="0" max="1000" value="1000"></p>
+      </div>
+      <div class="yazi hal bilgi" id="bilgi">
+        <h2 data-en="Specifications">Teknik bilgiler</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row" data-en="Files">Dosya</th><td>STEP, STP, STL</td></tr>
+            <tr><th scope="row" data-en="Tools">Takım</th><td data-en="Face mill 50 mm, end mills 3–16 mm, ball mills 3–8 mm, drills 2.5–12 mm">Alın frezesi 50 mm, parmak freze 3–16 mm, küresel freze 3–8 mm, matkap 2,5–12 mm</td></tr>
+            <tr><th scope="row" data-en="Machines">Tezgâh</th><td data-en="Machining centre 760 × 400 × 500 mm, router 400 × 400 × 100 mm">İşleme merkezi 760 × 400 × 500 mm, router 400 × 400 × 100 mm</td></tr>
+            <tr><th scope="row" data-en="Controls">Kontrol</th><td>Fanuc, Haas, Siemens, Heidenhain, LinuxCNC, Mach3, GRBL</td></tr>
+            <tr><th scope="row" data-en="Languages">Dil</th><td data-en="Turkish, English">Türkçe, İngilizce</td></tr>
+          </tbody>
+        </table>
+        <p data-en="In development. For now it supports only 3 axes and rectangular stock. Cutting data is not calibrated yet, and the output has not been tried on a real machine.">Geliştirme aşamasında. Şimdilik yalnızca 3 eksen ve dikdörtgen kütük desteklenir. Kesme verileri henüz kalibre edilmedi, çıktılar gerçek bir tezgâhta denenmedi.</p>
+        <div class="eylem">
+          <a class="dugme" href="mailto:yeepylabs@gmail.com?subject=FastCNC%2B" data-en="Write to us">Bize yazın</a>
+          <a class="ikinci" rel="next" href="/robomimar/" data-en="Next: RoboMimar →">Sıradaki: RoboMimar →</a>
+        </div>
+      </div>
+      <ol class="yazi" id="gkod" aria-label="Bu anın G-code satırları" data-en-label="The G-code lines of this moment"></ol>
+      <nav class="duraklar" aria-label="Bölümler" data-en-label="Sections"><i></i><a href="#baslangic" aria-current="step" data-en="Start">Başlangıç</a><a href="#model">Model</a><a href="#yol" data-en="Path">Yol</a><a href="#kesim-ani" data-en="Cut">Kesim</a><a href="#denetim" data-en="Check">Denetim</a><a href="#bilgi" data-en="Info">Bilgi</a></nav>
+    </div>
+  </main>
+</body>
+</html>

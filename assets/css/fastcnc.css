@@ -1,0 +1,24 @@
+@font-face { font-family: 'JetBrains Mono'; src: url(/vendor/fonts/jetbrains-mono-latin-wght-normal.woff2) format('woff2'); font-weight: 100 800; font-display: swap; }
+html:has(> body > main[data-dunya=fastcnc]) { background: #7f868d; }
+[data-dunya=fastcnc] {
+  --zemin: #7f868d; --yazi: #0d1013; --dugme: #0d1013; --dugme-yazi: #fff; --kose: 0.25rem; --isik: #fff;
+  --fon: linear-gradient(180deg, #b4babf 0%, #8d949b 48%, #5d646b 100%);
+  font-weight: 500;
+  .sol { left: var(--bosluk); top: 6.75rem; width: 25rem; }
+  :is(h1, h2) { font-size: clamp(3.25rem, 6.6vw, 7.5rem); font-weight: 600; line-height: 0.95; letter-spacing: -0.045em; margin-bottom: 1.5rem; }
+  .sol .dugme { margin-top: 1.5rem; }
+  .sol p {font-size: 1.25rem; line-height: 1.4; text-wrap: pretty; }
+  .sol .durum { margin-top: 1.25rem; font-weight: 600; }
+  #gkod { right: var(--bosluk); top: 7rem; width: 19rem; font: 400 0.9375rem/1.85 'JetBrains Mono', monospace; font-feature-settings: 'liga' 0; white-space: pre; color: #0d1013d9; }
+  #gkod .simdi { margin: 0 -0.75rem; padding: 0 0.75rem; background: #0d1013; color: #fff; font-weight: 600; }
+  .yazi.hal h2 { font-size: clamp(2.5rem, 4.6vw, 5rem); line-height: 1; margin-bottom: 1.25rem; } /* the scenes of the film */
+  .sol .ikinci { display: inline-block; margin-top: 0.5rem; }
+  .duraklar { color: #fff; background: #0d1013; border-color: transparent; border-radius: 0 0 0.25rem 0.25rem; } /* the metal behind it is bright */
+  @media (max-width: 760px), (max-aspect-ratio: 1/1) {
+    .sol { width: auto; right: var(--bosluk); top: 4.75rem; } .sol p { font-size: 1.0625rem; } .sol .sar { margin-top: 1rem; }
+    .sol:not(.hal), #baslangic { right: auto; width: 57vw; :is(h1, h2) { font-size: min(3.25rem, 13vw); } } /* the tool stands beside it */
+    .duraklar a { font-size: 0.8125rem; }
+    /* one block with the stops */
+    #gkod { inset: auto 0 3.375rem; width: min(100% - 2 * var(--bosluk), 32rem); margin: 0 auto; padding: 0.5rem 0.75rem; font-size: 0.75rem; line-height: 1.6; background: #0d1013; color: #ffffffa6; border-radius: 0.25rem 0.25rem 0 0; li:nth-child(-n+4), li:last-child { display: none; } .simdi { margin: 0; padding: 0; } }
+  }
+}

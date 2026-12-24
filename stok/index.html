@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title data-en="Stok+ · YeePyLabs">Stok+ · YeePyLabs</title>
+  <meta name="description" content="Barkodu okutun, parçayı rafına kaydedin, sayımı Excel'e aktarın.">
+  <meta name="theme-color" content="#eef0ec">
+  <link rel="canonical" href="https://yeepylabs.github.io/stok/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://yeepylabs.github.io/stok/">
+  <meta property="og:title" content="Stok+">
+  <meta property="og:description" content="Barkodu okutun, parçayı rafına kaydedin, sayımı Excel'e aktarın.">
+  <meta property="og:image" content="https://yeepylabs.github.io/assets/img/og/stok.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/assets/img/simge.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/img/simge-180.png">
+  <link rel="stylesheet" href="/assets/css/ortak.css">
+  <link rel="stylesheet" href="/assets/css/stok.css">
+  <link rel="stylesheet" href="/assets/css/yalin.css" media="(scripting: none)">
+  <script type="importmap">{"imports":{"three":"/vendor/three/three.module.js","three/addons/":"/vendor/three/addons/"}}</script>
+  <script type="module" src="/assets/js/dil.js" blocking="render"></script>
+  <script type="module" src="/assets/js/gezinme.js"></script>
+</head>
+<body>
+  <canvas id="tuval" aria-hidden="true"></canvas>
+  <main class="kare" data-dunya="stok">
+    <div class="arka"></div>
+    <div class="on">
+      <header class="ust">
+        <a class="ust-ad" href="/">YeePyLabs</a>
+        <nav aria-label="Diğer ürünler" data-en-label="Other products"><a rel="prev" href="/standby/">StandBy+</a><a rel="next" href="/fastcnc/">FastCNC+</a></nav>
+      </header>
+      <div class="yazi sol hal acik" id="baslangic">
+        <h1>Stok+</h1>
+        <p data-en="Scan the barcode, record the part on its shelf, export the count to Excel.">Barkodu okutun, parçayı rafına kaydedin, sayımı Excel'e aktarın.</p>
+        <div class="eylem">
+          <a class="dugme" data-en="Get it on Google Play" href="https://play.google.com/store/apps/details?id=com.rafbarkod.plus&amp;hl=tr" target="_blank" rel="noopener">Google Play'den indir</a>
+          <a class="ikinci" data-en="Details" href="#bilgi">Ayrıntılar</a>
+        </div>
+      </div>
+      <div class="yazi sol hal" id="okut">
+        <h2 data-en="Scan">Okutun</h2>
+        <p data-en="Reads 11 code types, including QR, without internet. If the barcode won't scan, it reads the text on the label.">Karekod dahil 11 barkod türünü internetsiz okur. Barkod okunmuyorsa etiketteki yazıyı tanır.</p>
+      </div>
+      <div class="yazi sol hal" id="yerlestir">
+        <h2 data-en="Shelve">Yerleştirin</h2>
+        <p data-en="Set up racks, levels and sections to match your stockroom, so every part has its place.">Rafları, katları ve bölmeleri deponuzdaki düzene göre kurun. Her parçanın yeri belli olsun.</p>
+      </div>
+      <div class="yazi sol hal" id="bul">
+        <h2 data-en="Find">Bulun</h2>
+        <p data-en="Type the part number to see its shelf and quantity. Quantities on different shelves are added up.">Parça numarasını yazın; hangi rafta, kaç adet olduğunu hemen görün. Farklı raflardaki adetler toplanır.</p>
+      </div>
+      <div class="yazi sol hal" id="aktar">
+        <h2 data-en="Export">Aktarın</h2>
+        <p data-en="Share the count as Excel, CSV or PDF. To try scanning, tap the boxes on the shelves.">Sayımı Excel, CSV ya da PDF olarak paylaşın. Okutmayı denemek için raflardaki kolilere dokunun.</p>
+        <div class="eylem">
+          <button class="dugme" id="okutucu" type="button" data-en="Scan a box">Koli okut</button>
+          <a class="ikinci" data-en="Get it on Google Play" href="https://play.google.com/store/apps/details?id=com.rafbarkod.plus&amp;hl=tr" target="_blank" rel="noopener">Google Play'den indir</a>
+        </div>
+      </div>
+      <div class="yazi hal bilgi" id="bilgi">
+        <h2 data-en="Free and Premium">Ücretsiz ve Premium</h2>
+        <table>
+          <thead><tr><td></td><th scope="col" data-en="Free">Ücretsiz</th><th scope="col">Premium</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" data-en="Scan, shelve, find">Okutma, raf düzeni, arama</th><td data-en="Yes">Var</td><td data-en="Yes">Var</td></tr>
+            <tr><th scope="row" data-en="Excel, CSV, PDF">Excel, CSV, PDF</th><td data-en="With an ad">Reklamla</td><td data-en="Yes">Var</td></tr>
+            <tr><th scope="row" data-en="Reading from a photo">Fotoğraftan okuma</th><td data-en="With an ad">Reklamla</td><td data-en="Yes">Var</td></tr>
+            <tr><th scope="row" data-en="Counting by voice">Sesli sayım</th><td data-en="No">Yok</td><td data-en="Yes">Var</td></tr>
+            <tr><th scope="row" data-en="Ads">Reklam</th><td data-en="Yes">Var</td><td data-en="No">Yok</td></tr>
+          </tbody>
+        </table>
+        <p><span data-en="Android 8.0 or later. 14 languages.">Android 8.0 ve üzeri. 14 dil.</span> <a class="gizlilik" href="https://yigitkalaycioglu.github.io/stokplus/" target="_blank" rel="noopener" data-en="Privacy policy">Gizlilik politikası</a></p>
+        <p data-en="Permissions: camera for scanning barcodes, microphone for counting by voice.">İzinler: barkod okumak için kamera, sesli sayım için mikrofon.</p>
+        <div class="eylem">
+          <a class="dugme" data-en="Get it on Google Play" href="https://play.google.com/store/apps/details?id=com.rafbarkod.plus&amp;hl=tr" target="_blank" rel="noopener">Google Play'den indir</a>
+          <a class="ikinci" rel="next" href="/fastcnc/" data-en="Next: FastCNC+ →">Sıradaki: FastCNC+ →</a>
+        </div>
+      </div>
+      <p class="yazi adres" aria-hidden="true"><b></b><span></span></p>
+      <ol class="yazi okunan" aria-label="Okutulan parçalar" data-en-label="Scanned parts">
+        <li><span>FLT-20452</span><span>A · 2 · 6</span><span data-en="12 pcs">12 adet</span></li>
+        <li><span>FLT-20450</span><span>A · 2 · 5</span><span data-en="8 pcs">8 adet</span></li>
+        <li><span>8690123400048</span><span>A · 1 · 3</span><span data-en="24 pcs">24 adet</span></li>
+      </ol>
+      <nav class="duraklar" aria-label="Bölümler" data-en-label="Sections"><i></i><a href="#baslangic" aria-current="step" data-en="Start">Başlangıç</a><a href="#okut" data-en="Scan">Okut</a><a href="#yerlestir" data-en="Shelve">Yerleştir</a><a href="#bul" data-en="Find">Bul</a><a href="#aktar" data-en="Export">Aktar</a><a href="#bilgi" data-en="Info">Bilgi</a></nav>
+    </div>
+  </main>
+</body>
+</html>

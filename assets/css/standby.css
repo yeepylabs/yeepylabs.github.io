@@ -1,0 +1,42 @@
+/* registered as colours, so the page can fade into its night colours together with the phone */
+@property --yazi { syntax: '<color>'; inherits: true; initial-value: #fff; }
+@property --dugme { syntax: '<color>'; inherits: true; initial-value: #fff; }
+html:has(> body > main[data-dunya=standby]) { background: #000; }
+[data-dunya=standby] {
+  --zemin: #000; --yazi: #f6e9d3; --dugme: #ffb14a; --dugme-yazi: #1c0f02; --isik: #ff9a2e;
+  transition: --yazi 0.7s 0.5s, --dugme 0.7s 0.5s;
+  &[data-film] { transition: --yazi 0.3s, --dugme 0.3s; } /* in the film the text changes colour while it is away */
+  &[data-lamba=kapali] { --yazi: #ff6a57; --dugme: #ff4a38; --isik: #ff2a18; }
+  .eylem { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+  /* plain boxes only: the first gradient or inset shadow of a page freezes the graphics process for about 80 ms */
+  .lamba { position: relative; min-height: 2.75rem; padding: 0 3.375rem 0 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 500; cursor: pointer; }
+  .lamba::before, .lamba::after { content: '' / ''; position: absolute; top: 50%; border-radius: 99px; transition: translate 0.25s, background-color 0.25s, border-color 0.25s; }
+  .lamba::before { right: 0; width: 2.625rem; height: 1.5rem; margin-top: -0.75rem; border: 1.5px solid var(--dugme); background: var(--dugme); }
+  .lamba::after { right: 0.1875rem; width: 1.125rem; height: 1.125rem; margin-top: -0.5625rem; background: var(--dugme-yazi); }
+  .lamba[aria-checked=false]::before { border-color: currentcolor; background: transparent; }
+  .lamba[aria-checked=false]::after { translate: -1.125rem 0; background: currentcolor; }
+  .lamba:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 4px; }
+  @media (prefers-reduced-motion: reduce) { &, .lamba::before, .lamba::after { transition: none; } }
+  .yazi { inset: auto var(--bosluk) 6.25rem; display: flex; justify-content: space-between; align-items: flex-end; gap: 3rem; }
+  :is(h1, h2) { font-size: clamp(4rem, 11vw, 12rem); font-weight: 200; line-height: 0.82; letter-spacing: -0.05em; }
+  .yazi.hal h2 { font-size: clamp(2.75rem, 5.6vw, 6.25rem); font-weight: 300; line-height: 0.95; letter-spacing: -0.04em; } /* the scenes of the film */
+  .yazi.hal .yan p:last-child { margin-bottom: 0; }
+  .saat { margin-bottom: 0.875rem; font-size: 1.1875rem; font-weight: 500; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .premium { margin-left: 0.625rem; color: var(--dugme); }
+  .yan { width: 25rem; flex: none; }
+  .yan p { margin-bottom: 1.5rem; font-size: 1.1875rem; line-height: 1.45; text-wrap: pretty; }
+  @media (min-width: 761px) and (min-aspect-ratio: 1001/1000) { &:not([data-lamba=kapali], [data-film]) .ust .ust-ad { color: #2b1303; } } /* sits on the lit lamp shade */
+  &[data-gun] .ust { color: #2b1303; } /* the bright wall at 13:00 */
+  @media (prefers-reduced-motion: no-preference) { .ust > * { transition: color 0.3s; } }
+  @media (max-width: 760px), (max-aspect-ratio: 1/1) { .yazi { flex-direction: column; align-items: flex-start; gap: 1.5rem; } .yan { width: auto; } }
+
+  .yazi.bilgi { inset: 4.5rem var(--bosluk) 5.25rem auto; flex-direction: column; justify-content: center; align-items: stretch; gap: 1.25rem; }
+  .bilgi tbody th { font-weight: 400; white-space: normal; }
+  .bilgi :is(th, td):not(:first-child) { width: 6.5rem; }
+  .bilgi :is(th, td):last-child { width: 5rem; }
+  @media (max-width: 760px), (max-aspect-ratio: 1/1) {
+    .yazi.bilgi { inset: auto var(--bosluk) 4rem; gap: 0.625rem; }
+    .bilgi :is(th, td):not(:first-child) { width: 4.75rem; }
+    .bilgi :is(th, td):last-child { width: 3.75rem; }
+  }
+}

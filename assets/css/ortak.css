@@ -1,0 +1,85 @@
+/* Shared by every page. Text is always HTML at its natural width: no scale(), no will-change, no stretched axis. */
+/* San Francisco may not be embedded: Apple devices use their own copy (-apple-system), everyone else gets Inter. */
+@font-face { font-family: 'Inter'; src: url(/vendor/fonts/inter-latin-opsz-normal.woff2) format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0-FF, U+131, U+152-153, U+2000-206F, U+20AC, U+2122; }
+@font-face { font-family: 'Inter'; src: url(/vendor/fonts/inter-latin-ext-opsz-normal.woff2) format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+100-130, U+132-151, U+154-24F, U+1E00-1EFF; }
+
+*, *::before, *::after { box-sizing: border-box; }
+/* A film (film.js) only adds the empty box below: `body` is pinned until its length (--film) is used up, so the scene never moves.
+   The bar is hidden, it would make the window narrower on some pages and wider on others; .duraklar or .konum shows the place
+   instead. Phones: the picture fills the window without the address bar (lvh), the text stays inside the smaller one (svh). */
+html { min-height: 100%; scrollbar-width: none; -webkit-text-size-adjust: 100%; }
+html::after { content: '' / ''; display: block; height: var(--film, 0px); }
+body { position: sticky; top: min(0px, 100svh - 600px); min-height: max(100lvh, 600px); margin: 0; font: 400 1.0625rem/1.5 var(--metin); -webkit-font-smoothing: antialiased; }
+h1, h2, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+a { color: inherit; text-decoration: none; }
+a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 4px; }
+
+/* One canvas for the whole site lies between the two layers of every page: .arka (background) and .on (text). A page must not
+   become a stacking context itself, or its text would fall behind the canvas. Each world's rules live under [data-dunya=…]. */
+.kare { position: relative; height: 100lvh; min-height: 600px; overflow: hidden; color: var(--yazi); outline: none; }
+.kare.gecen { position: absolute; inset: 0 0 auto; }
+.arka, .on { position: absolute; inset: 0; }
+.arka { z-index: 0; background: var(--fon, var(--zemin)); }
+#tuval { position: absolute; inset: 0 0 auto; width: 100%; height: 100lvh; min-height: 600px; display: block; z-index: 1; pointer-events: none; }
+.on { z-index: 2; bottom: auto; height: 100svh; min-height: 600px; }
+/* The states of a film: whole pages on the home page, blocks of text inside .on on a product page. Only those with .acik are seen. */
+.hal { color: var(--yazi); }
+.hal:not(.acik) { visibility: hidden; }
+.konum { position: fixed; z-index: 3; right: 0.375rem; top: 50svh; width: 3px; height: 7rem; margin-top: -3.5rem; border-radius: 2px; background: #80808040; opacity: 0; transition: opacity 0.5s; pointer-events: none; }
+.konum.acik { opacity: 1; }
+.konum i { display: block; height: calc(100% / var(--n, 1)); border-radius: 2px; background: #909090; }
+.ust, .yazi { position: absolute; }
+.ust { inset: 0 0 auto; display: flex; justify-content: space-between; align-items: baseline; gap: 2rem; padding: 1.75rem var(--bosluk); font-size: 1rem; }
+.ust-ad { font-size: 1.1875rem; font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
+.ust nav, .ust .dugme { margin-left: auto; }
+.ust nav { display: flex; gap: 1.75rem; }
+.dil { min-width: 2.75rem; margin: 0 -0.625rem 0 -0.625rem; padding: 0.625rem; border: 0; background: none; color: inherit; font: inherit; font-weight: 500; line-height: 1.5; text-align: right; cursor: pointer; }
+.ust-ad + .dil { margin-left: auto; } /* a header without links */
+.dil:focus-visible { outline: 2px solid currentColor; border-radius: 4px; }
+.ust nav a { opacity: 0.72; padding: 0.25rem 0; }
+.ust nav a:hover { opacity: 1; }
+.ust nav [rel=prev]::before { content: '← ' / ''; }
+.ust nav [rel=next]::after { content: ' →' / ''; }
+:root { --metin: -apple-system, 'Inter', sans-serif; --bosluk:clamp(1.25rem, 3.4vw, 3.5rem); }
+
+.dugme { display: inline-block; padding: 0.875rem 1.5rem; border-radius: var(--kose, 999px); background: var(--dugme); color: var(--dugme-yazi); font-weight: 600; line-height: 1.25; white-space: nowrap; }
+.durum { font-weight: 500; }
+.ikinci { padding: 0.875rem 0; font-weight: 500; white-space: nowrap; }
+
+/* A slider the visitor moves something with. */
+.on .sar { display: grid; gap: 0.625rem; margin-top: 1.75rem; }
+.sar label { font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sar input { width: 100%; height: 1.75rem; margin: 0; accent-color: var(--yazi); cursor: ew-resize; }
+.sar input:focus-visible { outline: 2px solid currentcolor; outline-offset: 4px; border-radius: 4px; }
+
+/* The stops of a product's film. Equal columns, so the mark only has to move by its own width (film.js), in every language. */
+.duraklar { position: absolute; inset: auto 0 1rem; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: min(100% - 2 * var(--bosluk), 32rem); margin: 0 auto; color: var(--yazi); border-top: 1px solid color-mix(in srgb, currentcolor 25%, transparent); }
+.duraklar a { padding: 0.625rem 0; font-size: 0.9375rem; font-variant-numeric: tabular-nums; text-align: center; opacity: 0.72; transition: opacity 0.2s; }
+.duraklar a:is(:hover, [aria-current]) { opacity: 1; }
+.duraklar i { position: absolute; top: -1.5px; left: 0; width: calc(100% / var(--n, 6)); height: 2px; background: currentcolor; }
+
+/* The last stop: everything one needs to know, on one screen, beside the object. */
+.bilgi table { width: 100%; border-spacing: 0; text-align: left; /* collapsed lines belong to the table and would not fade with their row */ font-variant-numeric: tabular-nums; }
+.bilgi :is(th, td) { padding: 0.5rem 1rem 0.5rem 0; border-bottom: 1px solid color-mix(in srgb, currentcolor 18%, transparent); font-weight: 400; vertical-align: top; }
+.bilgi :is(th, td):last-child { padding-right: 0; }
+.bilgi thead th { padding-top: 0; font-weight: 600; }
+.bilgi tbody th { font-weight: 500; white-space: nowrap; }
+.yazi.bilgi { inset: 4.5rem var(--bosluk) 5.25rem auto; width: min(33rem, 45vw); display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 1.25rem; font-size: 1rem; line-height: 1.45; }
+.kare .yazi.hal.bilgi h2 { margin: 0; font-size: 1.75rem; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; }
+.bilgi p { text-wrap: pretty; }
+.gizlilik { text-decoration: underline; text-underline-offset: 0.2em; white-space: nowrap; }
+.bilgi .eylem { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 0.25rem; }
+/* Narrow, or an upright tablet: the worlds move the object away from the text by the same rule (w < h). */
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  .yazi.bilgi { inset: auto var(--bosluk) 4rem; width: auto; gap: 0.625rem; font-size: 0.9375rem; line-height: 1.4; }
+  .kare .yazi.hal.bilgi h2 { font-size: 1.375rem; }
+  .bilgi :is(th, td) { padding: 0.3125rem 0.75rem 0.3125rem 0; }
+  .bilgi .eylem { margin-top: 0; }
+}
+
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  .ust nav { display: none; }
+  .dil { margin-left: auto; }
+  .duraklar a { font-size: 0.875rem; }
+}

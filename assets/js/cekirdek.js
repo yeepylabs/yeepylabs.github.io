@@ -1,0 +1,155 @@
+// Shared by every world: canvas, quality, loaders, studio light, phone body.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+/** Lets a frame through between two pieces of heavy work: a transition may be playing while a world is built. */
+export const nefes = () => new Promise((ok) => requestAnimationFrame(() => setTimeout(ok)));
+
+/** Decoded away from the main thread; a bitmap cannot be flipped later, so `ters` does it here. */
+async function doku(yol, ters) {
+  const t = new THREE.Texture(await createImageBitmap(await (await fetch(yol)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none', ...(ters && { imageOrientation: 'flipY' }) }));
+  t.flipY = false; t.needsUpdate = true;
+  return t;
+}
+
+/** Sends the textures of a scene to the graphics card, a few milliseconds per frame: a transition may be playing meanwhile. */
+export async function dokulariYukle(r, sahne) {
+  const hepsi = new Set(); let son = performance.now() + 4;
+  sahne.traverse((o) => { for (const m of [o.material ?? []].flat()) for (const v of [...Object.values(m), ...Object.values(m.uniforms ?? {}).map((u) => u.value)]) if (v?.isTexture && !v.isRenderTargetTexture) hepsi.add(v); });
+  for (const t of hepsi) {
+    r.initTexture(t);
+    if (performance.now() > son) { await new Promise((ok) => requestAnimationFrame(ok)); son = performance.now() + 4; }
+  }
+}
+
+export const model = async (ad) => (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/assets/3d/' + ad)).scene;
+
+/** Baked light map: second UV set, not flipped. */
+export async function isikHaritasi(ad) {
+  const t = await doku('/assets/3d/' + ad);
+  t.channel = 1; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+
+export async function resim(yol) {
+  const t = await doku(yol, true);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
+  return t;
+}
+
+/** Environment made of glowing panels: [width, height, x, y, z, colour, strength]. Panels face the origin. */
+export function studyo(r, paneller, zemin = '#000000') {
+  const s = new THREE.Scene(); s.background = new THREE.Color(zemin);
+  for (const [w, h, x, y, z, renk, guc] of paneller) {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(renk).multiplyScalar(guc), side: THREE.DoubleSide }));
+    p.position.set(x, y, z); p.lookAt(0, 0, 0); s.add(p);
+  }
+  const u = new THREE.PMREMGenerator(r), hedef = u.fromScene(s, 0, 0.1, 100, { size: 512 }), t = hedef.texture;
+  t.userData.hedef = hedef; // only disposing the target frees it, and this kind of texture does not know its target
+  u.dispose(); s.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+  return t;
+}
+
+export function rastgele(tohum) {
+  return () => { tohum = (tohum + 0x6d2b79f5) | 0; let t = Math.imul(tohum ^ (tohum >>> 15), 1 | tohum); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+export function yuvarlak(w, h, k) {
+  const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
+  s.moveTo(x + k, y); s.lineTo(x + w - k, y); s.absarc(x + w - k, y + k, k, -Math.PI / 2, 0);
+  s.lineTo(x + w, y + h - k); s.absarc(x + w - k, y + h - k, k, 0, Math.PI / 2);
+  s.lineTo(x + k, y + h); s.absarc(x + k, y + h - k, k, Math.PI / 2, Math.PI);
+  s.lineTo(x, y + k); s.absarc(x + k, y + k, k, Math.PI, Math.PI * 1.5);
+  return s;
+}
+
+/** Block with rounded edges, centred on the origin. */
+export function blok(w, h, d, kose, pah, adim = 6) {
+  const g = new THREE.ExtrudeGeometry(yuvarlak(w - 2 * pah, h - 2 * pah, Math.max(kose - pah, 1e-5)), { depth: d - 2 * pah, bevelSize: pah, bevelThickness: pah, bevelSegments: adim, curveSegments: 24 });
+  g.translate(0, 0, -(d - 2 * pah) / 2);
+  return g;
+}
+
+/** Phone in landscape, metres, front face towards +z. The screen texture is stretched over the whole display. */
+export function telefon(ekranDokusu, cevre) {
+  const g = new THREE.Group();
+  const govde = new THREE.Mesh(blok(0.1585, 0.075, 0.008, 0.0125, 0.0018), new THREE.MeshStandardMaterial({ color: '#4b4c50', metalness: 1, roughness: 0.32, envMap: cevre }));
+  const cam = new THREE.Mesh(new THREE.ShapeGeometry(yuvarlak(0.1562, 0.0727, 0.0115), 24), new THREE.MeshStandardMaterial({ color: '#050506', roughness: 0.12, envMap: cevre }));
+  cam.position.z = 0.00403;
+  const w = 0.1536, h = w * 1458 / 3164, e = new THREE.ShapeGeometry(yuvarlak(w, h, 0.0098), 24), p = e.attributes.position, uv = e.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / h + 0.5);
+  const ekran = new THREE.Mesh(e, new THREE.MeshBasicMaterial({ map: ekranDokusu, toneMapped: false }));
+  ekran.position.z = 0.0041;
+  g.add(govde, cam, ekran);
+  g.userData = { govde, cam, ekran };
+  return g;
+}
+
+/** The one renderer of the site. Nothing clears by itself: a frame is put together from several passes. */
+export function motor() {
+  const r = new THREE.WebGLRenderer({ canvas: document.getElementById('tuval'), antialias: true, alpha: true, powerPreference: 'high-performance' });
+  r.setPixelRatio(Math.min(Math.max(devicePixelRatio, 2), 3)); // at least 2x, so ordinary screens get supersampled edges
+  r.autoClear = false; r.setClearColor(0, 0); r.localClippingEnabled = true; // the first clear is opaque black unless told otherwise
+  r.debug.checkShaderErrors = false; // asking for the log waits for the whole driver; a broken shader still shows up in the console
+  r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+  return r;
+}
+
+/** Render layers: the room, the object that changes hands between worlds, and what is drawn over that object. */
+export const ORTAM = 0, KAHRAMAN = 1, USTLUK = 2;
+export const katman = (o, no) => { o.traverse((c) => c.layers.set(no)); return o; };
+
+let serit = null; // black studio with one long soft strip (at +z) and a thin one beside it; shared, never disposed
+
+/** Second set of materials for the object, which only add the reflection of the strip to what is already drawn. */
+function pariltiKur(r, d) {
+  serit ??= studyo(r, [[1.2, 9, 0, 0, 5, '#fff1e0', 0.25], [0.7, 9, 0, 0, 4.98, '#fff1e0', 0.8], [0.36, 9, 0, 0, 4.96, '#fff4e8', 2.2], [0.12, 9, 0, 0, 4.94, '#fff8f0', 6], [0.16, 9, -3, 0, 4, '#eaf0ff', 2]]);
+  const cam = d.kahraman.nesne.userData.cam?.material, ek = { envMap: serit, envMapIntensity: 1, lightMap: null, transparent: true, depthWrite: false,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
+  d.parilti = [];
+  d.kahraman.nesne.traverse((o) => {
+    if (!o.isMesh) return;
+    const m = (o.material.isMeshStandardMaterial ? o.material : cam).clone(); m.setValues(ek); // a lit screen mirrors like the glass around it
+    if (m.metalness) m.roughness *= 0.62; else m.envMapIntensity = 0.45; // a clear band on the metal, only a thin streak on the glass
+    d.parilti.push([o, o.material, m]);
+  });
+}
+
+/** Puts the strip materials on, with the strip turned by `q`, or takes them off again (`null`). */
+export function parla(d, q) {
+  for (const [o, asil, m] of d.parilti) { o.material = q ? m : asil; if (q) m.envMapRotation.setFromQuaternion(q); }
+}
+
+/**
+ * Builds a world from its file in `dunya/`. The file exports `ton`, `poz`, `bicim` (size of its object and `bakis`, the
+ * direction it is seen from at rest), for the move also `fon` (page colours), `fonAci` (angle and middle stop when they are a
+ * linear gradient), `yon` (where its light comes in: right, up), `karanlik` (its light can go out; only then layers matter),
+ * and `kur(r, main)`, which returns { sahne, kamera, kadraj, kahraman, yaklas, atik }.
+ */
+export async function dunyaKur(r, dosya, main) {
+  const { ton = THREE.AgXToneMapping, poz = 1, bicim, fon, fonAci, yon, karanlik = false } = dosya;
+  r.toneMapping = ton; r.toneMappingExposure = poz;
+  const d = await dosya.kur(r, main);
+  if (d.kahraman && karanlik) pariltiKur(r, d);
+  return Object.assign(d, { ton, poz, bicim, fon, fonAci, yon, karanlik });
+}
+
+export function dunyaSil(d) {
+  const at = (t) => (t?.userData?.hedef ?? t)?.dispose();
+  const doku = (o) => { for (const v of Object.values(o)) if (v?.isTexture) at(v); };
+  d.sahne.traverse((o) => {
+    o.geometry?.dispose(); if (o.isInstancedMesh || o.isLight) o.dispose();
+    for (const m of [o.material].flat()) if (m) { doku(m); if (m.uniforms) doku(Object.values(m.uniforms).map((u) => u.value)); m.dispose(); }
+  });
+  at(d.sahne.environment); (d.atik ?? []).forEach(at); d.parilti?.forEach(([, , m]) => m.dispose());
+}
+
+/** Perspective framing: keeps the same width in view on narrow windows, then shifts the picture (fractions of the window). */
+export function perspektif(kamera, aci, sx = 0, sy = 0, enaz = 1.6) {
+  return (w, h) => {
+    const o = w / h, t = Math.tan(aci * Math.PI / 360);
+    kamera.aspect = o; kamera.fov = 2 * Math.atan(o < enaz ? t * enaz / o : t) * 180 / Math.PI;
+    kamera.setViewOffset(w, h, -sx * w, -sy * h, w, h);
+  };
+}

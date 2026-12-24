@@ -1,0 +1,33 @@
+html:has(> body > main[data-dunya=stok]) { background: #eef0ec; }
+[data-dunya=stok] {
+  --zemin: #eef0ec; --yazi: #10312e; --dugme: #0f766e; --dugme-yazi: #fff; --kose: 0.375rem; --isik: #f59e0b;
+  .sol { left: var(--bosluk); top: 6.5rem; width: 20rem; }
+  :is(h1, h2) { font-size: clamp(4rem, 9vw, 9.75rem); font-weight: 700; line-height: 0.9; letter-spacing: -0.045em; color: #0f766e; margin-bottom: 1.75rem; }
+  .sol p { width: 24rem; padding-right: 4rem; margin-bottom: 1.5rem; font-size: 1.25rem; line-height: 1.4; text-wrap: pretty; } /* measured: in a box under 23rem the first change of language freezes for 65 ms */
+  .yazi.hal h2 { font-size: clamp(2.75rem, 5vw, 5.5rem); line-height: 1; margin-bottom: 1.25rem; } /* the scenes of the film */
+  .eylem { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; }
+  .sol .eylem { width: 24rem; max-width: 100%; }
+  button.dugme { border: 0; font: inherit; font-weight: 600; line-height: 1.25; cursor: pointer; }
+  button.dugme:focus-visible { outline: 2px solid currentcolor; outline-offset: 4px; }
+  .bilgi :is(th, td):not(:first-child) { width: 6.75rem; }
+  .bilgi :is(th, td):last-child { width: 4.5rem; }
+  /* the parts search: the warehouse goes dark, only the carton stays in the light */
+  &[data-gece] { --yazi: #e4efec; --dugme: #f59e0b; --dugme-yazi: #10312e; }
+  &[data-gece] .hal h2 { color: #fff; }
+  .duraklar { background: #eef0ec; border-radius: 0 0 0.375rem 0.375rem; }
+  &[data-gece] .duraklar { background: #0b1a19; }
+  .ust > *, .duraklar { transition: color 0.4s, background-color 0.4s; }
+  .adres { left: var(--bosluk); bottom: 5.5rem; display: grid; gap: 0.25rem; opacity: 0; color: var(--yazi); font-variant-numeric: tabular-nums; }
+  .adres b { font-size: clamp(3rem, 5.4vw, 5.5rem); font-weight: 600; line-height: 1; letter-spacing: -0.03em; white-space: nowrap; }
+  .adres span { font-size: 1.1875rem; font-weight: 500; }
+  .okunan { left: var(--bosluk); bottom: 5.25rem; width: 22rem; }
+  .okunan li { display: grid; grid-template-columns: 1fr auto 4.5rem; gap: 1rem; padding: 0.6rem 0; border-top: 1px solid #10312e2e; font-variant-numeric: tabular-nums; }
+  .okunan li:first-child { border-top: 3px solid #f59e0b; font-weight: 600; font-size: 1.1875rem; }
+  .okunan span:last-child { text-align: right; }
+  @media (max-width: 760px), (max-aspect-ratio: 1/1) {
+    .sol { width: auto; right: var(--bosluk); top: 4.75rem; } .sol p { width: auto; padding: 0; font-size: 1.0625rem; margin-bottom: 1rem; }
+    .okunan { right: var(--bosluk); bottom: 4rem; width: auto; font-size: 0.9375rem; li { padding: 0.4rem 0; } li:first-child { font-size: 1.0625rem; } }
+    .adres { bottom: 4.5rem; } .duraklar a { font-size: 0.8125rem; }
+    .bilgi :is(th, td):not(:first-child) { width: 5.5rem; } .bilgi :is(th, td):last-child { width: 3.5rem; }
+  }
+}

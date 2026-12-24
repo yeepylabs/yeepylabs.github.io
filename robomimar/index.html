@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title data-en="RoboMimar · YeePyLabs">RoboMimar · YeePyLabs</title>
+  <meta name="description" content="Ev planı çizimi, iç mekân ve render için masaüstü yazılımı. Geliştirme aşamasında.">
+  <meta name="theme-color" content="#e9dcc6">
+  <link rel="canonical" href="https://yeepylabs.github.io/robomimar/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://yeepylabs.github.io/robomimar/">
+  <meta property="og:title" content="RoboMimar">
+  <meta property="og:description" content="Ev planı çizimi, iç mekân ve render için masaüstü yazılımı. Geliştirme aşamasında.">
+  <meta property="og:image" content="https://yeepylabs.github.io/assets/img/og/robomimar.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/assets/img/simge.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/img/simge-180.png">
+  <link rel="stylesheet" href="/assets/css/ortak.css">
+  <link rel="stylesheet" href="/assets/css/robomimar.css">
+  <link rel="stylesheet" href="/assets/css/yalin.css" media="(scripting: none)">
+  <script type="importmap">{"imports":{"three":"/vendor/three/three.module.js","three/addons/":"/vendor/three/addons/"}}</script>
+  <script type="module" src="/assets/js/dil.js" blocking="render"></script>
+  <script type="module" src="/assets/js/gezinme.js"></script>
+</head>
+<body>
+  <canvas id="tuval" aria-hidden="true"></canvas>
+  <main class="kare" data-dunya="robomimar">
+    <div class="arka"></div>
+    <div class="on">
+      <header class="ust">
+        <a class="ust-ad" href="/">YeePyLabs</a>
+        <nav aria-label="Diğer ürünler" data-en-label="Other products"><a rel="prev" href="/fastcnc/">FastCNC+</a></nav>
+      </header>
+      <div class="yazi sol hal acik" id="baslangic">
+        <h1>RoboMimar</h1>
+        <p data-en="Draw the house plan, furnish the rooms, set the daylight and render it.">Ev planını çizin, odaları döşeyin, gün ışığını ayarlayın ve render alın.</p>
+        <p class="durum" data-en="In development">Geliştirme aşamasında</p>
+        <a class="ikinci" data-en="Details" href="#bilgi">Ayrıntılar</a>
+      </div>
+      <div class="yazi sol hal" id="plan">
+        <h2>Plan</h2>
+        <p data-en="Draw it yourself, or give each room's position and size and let the program draw it. It warns you about mistakes such as narrow doors and small rooms.">Kendiniz çizin ya da odaların yerini ve ölçüsünü verin, planı program çizsin. Dar kapı ve küçük oda gibi hatalarda sizi uyarır.</p>
+      </div>
+      <div class="yazi sol hal" id="duvarlar">
+        <h2 data-en="Walls">Duvarlar</h2>
+        <p data-en="Doors, windows, columns, beams, stairs and the roof are built in 3D from the same plan.">Kapılar, pencereler, kolonlar, kirişler, merdiven ve çatı aynı plandan 3B olarak kurulur.</p>
+      </div>
+      <div class="yazi sol hal" id="icerisi">
+        <h2 data-en="Interior">İç mekân</h2>
+        <p data-en="The program furnishes each room by its type. You choose the style: modern, Mediterranean, country, Scandinavian or industrial.">Program odaları türüne göre döşer. Evin stilini siz seçin: modern, Akdeniz, kır evi, İskandinav ya da endüstriyel.</p>
+      </div>
+      <div class="yazi sol hal" id="isik">
+        <h2 data-en="Light">Işık</h2>
+        <p data-en="Set the sun to any time of day and see how the light changes in the house. Then render it or make a 360° tour.">Güneşi günün saatine göre ayarlayın, ışığın evde nasıl değiştiğini görün. Ardından render alın ya da 360° tur hazırlayın.</p>
+        <p class="sar"><label for="gunes"><span data-en="Time of day">Günün saati</span> <output for="gunes" id="saat"></output></label><input id="gunes" type="range" min="480" max="1080" step="5" value="560"></p>
+      </div>
+      <div class="yazi hal bilgi" id="bilgi">
+        <h2 data-en="Specifications">Teknik bilgiler</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row" data-en="Import">Girdi</th><td data-en="DWG, DXF, IFC; images and PDF as an underlay">DWG, DXF, IFC; altlık olarak resim ve PDF</td></tr>
+            <tr><th scope="row" data-en="Export">Çıktı</th><td data-en="IFC, DWG, DXF, PDF, GLB, OBJ, walk-through in the browser">IFC, DWG, DXF, PDF, GLB, OBJ, tarayıcıda gezinti</td></tr>
+            <tr><th scope="row" data-en="Sheets">Pafta</th><td data-en="Dimensions, sections, elevations, quantities">Ölçülendirme, kesit, görünüş, metraj</td></tr>
+            <tr><th scope="row">Render</th><td data-en="Blender Cycles, downloaded with the first render">Blender Cycles, ilk render sırasında indirilir</td></tr>
+            <tr><th scope="row" data-en="Assistant">Asistan</th><td data-en="Works with your own Claude Code">Kendi Claude Code kurulumunuzla çalışır</td></tr>
+            <tr><th scope="row" data-en="System">Sistem</th><td data-en="Windows; Turkish, English">Windows; Türkçe, İngilizce</td></tr>
+          </tbody>
+        </table>
+        <p data-en="In development. DWG files need the free ODA File Converter.">Geliştirme aşamasında. DWG için ücretsiz ODA File Converter gerekir.</p>
+        <div class="eylem">
+          <a class="dugme" href="mailto:yeepylabs@gmail.com?subject=RoboMimar" data-en="Write to us">Bize yazın</a>
+          <a class="ikinci" href="/" data-en="All products">Tüm ürünler</a>
+        </div>
+      </div>
+      <nav class="duraklar" aria-label="Bölümler" data-en-label="Sections"><i></i><a href="#baslangic" aria-current="step" data-en="Start">Başlangıç</a><a href="#plan">Plan</a><a href="#duvarlar" data-en="Walls">Duvarlar</a><a href="#icerisi" data-en="Interior">Mekân</a><a href="#isik" data-en="Light">Işık</a><a href="#bilgi" data-en="Info">Bilgi</a></nav>
+    </div>
+  </main>
+</body>
+</html>

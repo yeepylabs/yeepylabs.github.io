@@ -1,0 +1,177 @@
+// FastCNC+ "Atölye": the real toolpath cuts the billet here, in the browser. Units are millimetres.
+import * as THREE from 'three';
+import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { nefes, perspektif, rastgele, studyo } from '../cekirdek.js';
+import { ara } from '../gecis.js';
+import { cizgiler, kesimKur, saat } from './kesim.js';
+
+const AN = 0.62;                               // the opening: how far into the last operation
+const HIZ = 55;                                // millimetres of path per second while the cut plays by itself
+
+/** Three-flute end mill, tip at the origin, pointing up. */
+async function freze(R, agiz, boy) {
+  const T = 288, Z = 220, P = [], I = [], tan = Math.tan(38 * Math.PI / 180) / R;
+  for (let j = 0; j <= Z; j++) {
+    const y = agiz * j / Z, cikis = Math.max(0, (y - agiz * 0.82) / (agiz * 0.18));
+    for (let i = 0; i <= T; i++) {
+      const u = (i / T * 3) % 1;
+      let q = u < 0.1 ? 1 : u < 0.16 ? 1 - (u - 0.1) * 1.2 : u < 0.8 ? 0.93 - 0.4 * Math.sin(Math.min(1, (u - 0.16) / 0.5) * Math.PI / 2) ** 1.4 : 0.53 + 0.47 * ((u - 0.8) / 0.2) ** 2.2;
+      q += (1 - q) * cikis * cikis;
+      const a = -(i / T) * Math.PI * 2 + y * tan;
+      P.push(Math.cos(a) * R * q, y, Math.sin(a) * R * q);
+      if (i < T && j < Z) { const c = j * (T + 1) + i; I.push(c, c + T + 1, c + 1, c + 1, c + T + 1, c + T + 2); }
+    }
+  }
+  await nefes();
+  const m = P.length / 3; P.push(0, 0.25, 0);
+  for (let i = 0; i < T; i++) I.push(m, i, i + 1);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
+  const metal = new THREE.MeshStandardMaterial({ color: '#8f9298', metalness: 1, roughness: 0.2, side: THREE.DoubleSide });
+  const sap = new THREE.Mesh(new THREE.CylinderGeometry(R, R, boy - agiz, 96, 1), metal); sap.position.y = agiz + (boy - agiz) / 2;
+  const o = new THREE.Group(); o.add(new THREE.Mesh(g, metal), sap);
+  return o;
+}
+
+/** Face mill: a dark steel body with bright inserts. */
+function tarama(R) {
+  const govde = new THREE.MeshStandardMaterial({ color: '#4a4d52', metalness: 1, roughness: 0.38 }), uc = new THREE.MeshStandardMaterial({ color: '#c9a24a', metalness: 1, roughness: 0.3 });
+  const o = new THREE.Group(), e = new THREE.Mesh(new THREE.LatheGeometry([[0, 1.5], [R - 5, 1.5], [R - 1.5, 5], [R - 1.5, 13], [R - 7, 22], [R * 0.55, 26], [R * 0.55, 60], [R * 0.45, 60], [R * 0.45, 110], [0, 110]].map((p) => new THREE.Vector2(...p)), 96), govde); o.add(e);
+  for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, u = new THREE.Mesh(new THREE.BoxGeometry(8, 8, 2.6), uc); u.position.set(Math.cos(a) * (R - 4), 4, Math.sin(a) * (R - 4)); u.rotation.y = -a; o.add(u); }
+  return o;
+}
+
+/**
+ * Curled aluminium chips. Each has a time and a place where the tool threw it; it lies on the surface as the height map has it
+ * now, and is gone before that time, at a wall, and when the tool has cut that place again.
+ */
+function talas(s, { ortak, sinir: k }, T0, duzlem) {
+  const z = rastgele(21), P = [], I = [], S = 40, adet = 620, SON = 90;
+  for (let i = 0; i <= S; i++) { const t = i / S, a = t * 5.2, q = 1 + t * 0.5, e = 0.75 * Math.sin(Math.PI * Math.min(1, t * 1.15 + 0.05)) ** 0.5; P.push(Math.cos(a) * q, Math.sin(a) * q, t * 0.9 - e, Math.cos(a) * q * 1.04, Math.sin(a) * q * 1.04, t * 0.9 + e); if (i < S) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
+  const mal = new THREE.MeshStandardMaterial({ color: '#d5d7da', metalness: 1, roughness: 0.28, side: THREE.DoubleSide, clippingPlanes: [duzlem] }), dogum = new Float32Array(adet);
+  const m = new THREE.InstancedMesh(g, mal, adet), o = new THREE.Object3D(), bas = s.bas[1];
+  for (let i = 0; i < adet; i++) {
+    const ilk = i < SON; let T = ilk ? T0 - z() * 60 : bas + z() * (s.son - bas); if (!ilk && T > T0 - 700 && T <= T0) T = T0 + z() * (s.son - T0); // the opening keeps its own
+    const { p, op } = s.an(T), a = z() * 6.283, R = [25, 8, 8, 6][op], b = 0.45 + z() * 0.65;
+    o.position.set(p[0] + Math.cos(a) * (R + 1.5 + z() ** 1.7 * 34), b * 0.95, -p[1] - Math.sin(a) * (R + 1.5 + z() ** 1.7 * 34));
+    o.rotation.set(z() * 6, z() * 6, z() * 6); o.scale.setScalar(b); o.updateMatrix(); m.setMatrixAt(i, o.matrix); dogum[i] = T;
+  }
+  g.setAttribute('dogum', new THREE.InstancedBufferAttribute(dogum, 1)); m.frustumCulled = false;
+  mal.onBeforeCompile = (q) => {
+    Object.assign(q.uniforms, ortak);
+    q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute float dogum; uniform sampler2D uYuzey; uniform vec2 uT; uniform float uDuz;').replace('#include <project_vertex>', `
+      vec2 yeri = vec2(instanceMatrix[3].x, -instanceMatrix[3].z); ivec2 c = ivec2((yeri - vec2(${k.x0.toFixed(3)}, ${k.y0.toFixed(3)})) / ${k.H.toFixed(3)} + 0.5);
+      bool icerde = c.x > 12 && c.y > 12 && c.x < ${k.nx - 13} && c.y < ${k.ny - 13}; c = clamp(c, ivec2(12), ivec2(${k.nx - 13}, ${k.ny - 13})); vec4 yz = texelFetch(uYuzey, c, 0); float fark = 0.0;
+      for (int i = 0; i < 4; i++) fark = max(fark, abs(texelFetch(uYuzey, c + ivec2(i == 0 ? 12 : i == 1 ? -12 : 0, i == 2 ? 12 : i == 3 ? -12 : 0), 0).x - yz.x));
+      float T = yeri.x < uDuz ? uT.x : uT.y, var = icerde && fark < 0.3 && yz.w < dogum ? smoothstep(0.0, 25.0, T - dogum) * smoothstep(0.0, 200.0, ${s.son.toFixed(2)} - T) : 0.0; // the finished part is clean
+      vec4 mvPosition = instanceMatrix * vec4(transformed * var, 1.0); mvPosition.y += yz.x; mvPosition = modelViewMatrix * mvPosition; gl_Position = projectionMatrix * mvPosition;`);
+  };
+  return m;
+}
+
+/** The part as it comes from the CAD program (binary STL, Z up). */
+async function modelAl() {
+  const d = new DataView(await (await fetch('/assets/3d/parca.stl')).arrayBuffer()), n = d.getUint32(80, true), P = new Float32Array(n * 9);
+  for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { const q = 84 + i * 50 + 12 + j * 12, [x, y, z] = [0, 4, 8].map((e) => d.getFloat32(q + e, true)); P.set([x, z, -y], i * 9 + j * 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); return toCreasedNormals(mergeVertices(g, 1e-3), 0.6);
+}
+
+export const bicim = { kutu: [94, 27, 74], bakis: [-0.46, 0.45, 0.76] };
+export const fon = ['#b4babf', '#8d949b', '#5d646b'], fonAci = [180, 0.48], yon = [0, -1]; // `fon` repeats --fon in fastcnc.css
+
+const kis = (x) => Math.min(1, Math.max(0, x)), kar = (a, b, k) => a + (b - a) * k, kar3 = (a, b, k) => a.map((x, i) => kar(x, b[i], k));
+const sade = matchMedia('(prefers-reduced-motion: reduce)');
+
+export async function kur(r, main) {
+  const [yol, kati] = await Promise.all([fetch('/assets/data/takimyolu.json').then((c) => c.json()), modelAl()]);
+  await nefes(); const em16 = await freze(8, 36, 110); await nefes(); const em12 = await freze(6, 30, 110); await nefes();
+  const s = saat(yol), op = yol.operasyon.length - 1, ilk = yol.nokta.findIndex((p) => p[5] === op);
+  let son = Math.round(ilk + (yol.nokta.length - 1 - ilk) * AN); while (yol.nokta[son][3] || yol.nokta[son][2] > -2) son--;
+  const T0 = s.t[son], T3 = s.bas[1] + 90, nokta = yol.nokta[son];
+
+  const sahne = new THREE.Scene();
+  sahne.environment = studyo(r, [
+    [9, 4.5, -1, 6, -4, '#ffffff', 5],
+    [1.6, 7, -7, 1.5, 2.5, '#eaf1ff', 7],
+    [1.2, 6, 6, 1.5, 4.5, '#fff1de', 4.5],
+    [5, 4, 1.5, 0.5, 9, '#c3cad2', 0.9],
+    [6, 4, -8, 0.5, -6, '#aeb6bf', 0.9],
+  ], '#454b52');
+  await nefes();
+  const kesim = kesimKur(r, yol, s), [x0, y0, taban, x1, y1] = yol.kutuk, orta = new THREE.Vector3((x0 + x1) / 2, taban / 2, -(y0 + y1) / 2);
+  // Between two states a plane of light runs through the stock from left to right: `once` keeps what lies before it, `sonra` the rest.
+  const sonra = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 1e3), once = new THREE.Plane(new THREE.Vector3(1, 0, 0), 1e3), duzMetal = new THREE.Plane(new THREE.Vector3(1, 0, 0), 1e3), duzModel = sonra.clone();
+  kesim.metal.clippingPlanes = [duzMetal]; kesim.metal.side = THREE.DoubleSide;
+  const parca = new THREE.Group(); parca.position.copy(orta); kesim.nesne.position.copy(orta).negate(); parca.add(kesim.nesne); // origin in the middle of the stock
+
+  // the model inside the stock it will be cut from
+  const model = new THREE.Mesh(kati,new THREE.MeshStandardMaterial({ color: '#39424b', metalness: 0.15, roughness: 0.42, side: THREE.DoubleSide, clippingPlanes: [duzModel] }));
+  model.position.set(2, -21, -2); // it lies 2 mm inside the stock and 1 mm below its top, and is 20 mm high
+  const kutu = new THREE.BoxGeometry(x1 - x0, -taban, y1 - y0), cam = new THREE.Mesh(kutu, new THREE.MeshStandardMaterial({ color: '#dfe9f2', roughness: 0.06, transparent: true, opacity: 0.16, depthWrite: false, clippingPlanes: [duzModel] }));
+  const kenarlar = new THREE.LineSegments(new THREE.EdgesGeometry(kutu), new THREE.LineBasicMaterial({ color: '#f4f8fb', transparent: true, opacity: 0.75, clippingPlanes: [duzModel], toneMapped: false }));
+  cam.position.copy(orta); kenarlar.position.copy(orta); cam.renderOrder = 2;
+  const cizgi = cizgiler(yol, s, duzModel), hayalet = new THREE.Group(); hayalet.add(model, cam, kenarlar, cizgi.nesne);
+  // the frame of the plane
+  const isikli = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, toneMapped: false }), cerceve = new THREE.Group(), D = y1 - y0 + 3, Y = -taban + 3;
+  for (const [h, d, y, z] of [[0.3, D, Y / 2, 0], [0.3, D, -Y / 2, 0], [Y, 0.3, 0, D / 2], [Y, 0.3, 0, -D / 2]]) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.3, h, d), isikli); c.position.set(0, y, z); cerceve.add(c); }
+  cerceve.position.copy(orta);
+
+  const takimlar = { FM50: tarama(25), EM16: em16, EM12: em12 }, takim = new THREE.Group(); takim.add(...Object.values(takimlar));
+  const kirik = talas(s, kesim, T0, duzMetal);
+  sahne.add(parca, hayalet, cerceve, takim, kirik);
+
+  // ---- the film. `T`: time of the cut in this state, `tur`: raw stock being cut, or the model in it; `kod`: G-code is shown.
+  const sahip = { canli: T3, sar: s.son }, hx = nokta[0], hz = -nokta[1], M = [47, -12, -37], uzak = (x, y, z, d) => { const l = Math.hypot(x, y, z); return [M[0] + x / l * d, M[1] + y / l * d, M[2] + z / l * d]; };
+  const ACILIS = { k: [hx - 62, 62, hz + 104], b: [hx + 1, 1, hz], sx: 0.05, sy: 0.11, dar: 0.13, darx: 0.25, enaz: 1.6 }; // `dar`, `darx`: the shift in a narrow window, where the tool stands beside the text
+  const SAHNE = [
+    { ...ACILIS, tur: 1, kod: 1, T: () => T0 },
+    { k: uzak(-0.5, 0.5, 0.74, 330), b: M, sx: 0.16, sy: 0.05, dar: 0.1, enaz: 1, tur: 0, kod: 0, T: () => 0 },
+    { k: uzak(-0.16, 0.86, 0.5, 340), b: M, sx: 0.16, sy: 0.03, dar: 0.1, enaz: 1.15, tur: 0, kod: 0, T: () => s.son },
+    { k: uzak(-0.42, 0.52, 0.76, 310), b: [47, -4, -37], sx: 0.17, sy: 0.12, dar: 0.12, darx: 0.05, enaz: 1.2, tur: 1, kod: 1, T: () => sahip.canli },
+    { ...ACILIS, tur: 1, kod: 1, T: () => sahip.sar },
+    { k: uzak(-0.62, 0.55, 0.68, 330), b: M, sx: -0.22, sy: 0, dar: -0.3, enaz: 1.3, tur: 1, kod: 0, T: () => s.son }];
+  const CANLI = 3, SARILAN = 4, yer = { ...ACILIS, T: T0, sol: T0, sag: T0, duz: -1e3, kalk: 0 };
+  const kamera = new THREE.PerspectiveCamera(24, 1, 1, 2000);
+  const kadraj = (w, h) => { kamera.position.set(...yer.k); kamera.lookAt(...yer.b); const dar = w < h; perspektif(kamera, 24, dar ? yer.darx : yer.sx, dar ? yer.dar : yer.sy, dar ? yer.enaz : 1.6)(w, h); cizgi.u.uEkran.value.set(w, h); };
+  const kalkik = (T) => Math.max(kis(1 - (s.son - T) / 60), s.an(T).kalk); // the finished part stands alone
+
+  const liste = main.querySelector('#gkod'), satirlar = Array.from({ length: 8 }, (_, i) => { const e = document.createElement('li'); if (i === 5) e.className = 'simdi'; return e; }); liste.append(...satirlar);
+  let yazili = -1;
+  const kodYaz = (n) => { if (n === yazili) return; yazili = n; satirlar.forEach((e, i) => { e.textContent = yol.satir[n - 5 + i] ?? ''; }); };
+
+  let sonKare = 0, nabiz = 0;
+  const film = (a, b, t) => {
+    const A = SAHNE[a], B = SAHNE[b], x = 0.35 * t + 0.65 * t * t * (3 - 2 * t), simdi = performance.now(), dt = sonKare ? Math.min(0.05, (simdi - sonKare) / 1000) : 0;
+    const canli = a === b && (a === CANLI || a === 2) && !sade.matches; sonKare = canli ? simdi : 0;
+    if (canli && a === CANLI) sahip.canli = Math.min(s.son, sahip.canli + dt * HIZ); else if (a !== CANLI && b !== CANLI) sahip.canli = T3; // it starts anew when the film has been somewhere else
+    if (a !== SARILAN && b !== SARILAN && sahip.sar !== s.son) sarildi(s.son);
+    Object.assign(yer, { k: kar3(A.k, B.k, x), b: kar3(A.b, B.b, x) }); for (const n of ['sx', 'sy', 'dar', 'darx', 'enaz']) yer[n] = kar(A[n] ?? 0, B[n] ?? 0, x);
+    const TA = A.T(), TB = B.T(), gec = a !== b && (A.tur !== B.tur || (A.tur && TA !== TB)), k = gec ? ara(t, 0.2, 0.84) : 1, pay = a === 2 || b === 2 ? 30 : 3, duz = kar(x0 - pay, x1 + pay, k); // the lines of the path reach beyond the stock
+    const metal = A.tur || B.tur, hayal = !A.tur || !B.tur; kesim.nesne.visible = kirik.visible = !!metal; hayalet.visible = hayal;
+    yer.sol = B.tur ? TB : TA; yer.sag = A.tur ? TA : TB; yer.duz = gec ? duz : -1e3; if (!gec) yer.sol = yer.sag = TB;
+    const birak = (d, solda, hepsi) => { d.normal.x = solda ? -1 : 1; d.constant = hepsi ? 1e3 : solda ? duz : -duz; };
+    birak(duzMetal, !!B.tur, !gec || (A.tur && B.tur)); birak(duzModel, !B.tur, !gec || (!A.tur && !B.tur));
+    const parla = gec ? ara(t, 0.16, 0.3) * (1 - ara(t, 0.74, 0.88)) : 0; kesim.ortak.uIsik.value = parla; isikli.opacity = parla; cerceve.visible = parla > 0.001; cerceve.position.x = duz;
+    cizgi.u.uSon.value = a === 1 && b === 2 ? s.son * ara(t, 0.12, 0.96) : a === 2 || b === 2 ? s.son : 0;
+    nabiz = a === 2 && b === 2 && canli ? (nabiz + dt * 900) % (s.son + 1500) : 0; cizgi.u.uNabiz.value = nabiz || -1e4;
+    // the tool leaves along its own axis before the light comes, and turns down into the cut after it
+    const ilkYari = t < 0.5, S = ilkYari ? A : B; yer.T = ilkYari ? TA : TB;
+    yer.kalk = Math.max(S.tur ? kalkik(yer.T) : 1, gec ? (ilkYari ? ara(t, 0, 0.36) : 1 - ara(t, 0.66, 1)) : 0);
+    liste.style.opacity = A.kod && B.kod ? '' : A.kod ? 1 - ara(t, 0, 0.24) : B.kod ? ara(t, 0.76, 1) : 0; liste.inert = !(A.kod && B.kod);
+    kodYaz(s.an(yer.T).satir);
+    return canli && !(a === CANLI && sahip.canli >= s.son) ? {} : undefined;
+  };
+  /** The tool leaves along its own axis, as a spindle does, and turns down into the cut on the way back. */
+  const yaklas = (k) => {
+    kesim.kes(yer.sol, yer.sag, yer.duz);
+    const { p, op: no } = s.an(yer.T), ad = yol.operasyon[no].takim; for (const [n, o] of Object.entries(takimlar)) o.visible = n === ad;
+    takim.position.set(p[0], p[2] + 130 * k * k + 260 * yer.kalk * yer.kalk, -p[1]); takim.rotation.y = 0.5 + 5 * k + 3 * yer.kalk + (yer.T - T0) * 0.35; takim.visible = yer.kalk < 0.999;
+  };
+
+  // The visitor's moment: the cut is wound forwards and backwards by hand.
+  const kol = main.querySelector('#kesim'), sarildi = (T) => { sahip.sar = T; kol.value = Math.round(T / s.son * 1000); };
+  kol.addEventListener('input', () => { sahip.sar = kol.valueAsNumber / 1000 * s.son; dispatchEvent(new CustomEvent('ciz', { detail: () => d })); });
+  film(0, 0, 0); yaklas(0);
+  const d = { sahne, kamera, kadraj, kahraman: { nesne: parca, kutu: new THREE.Vector3(...bicim.kutu) }, yaklas, film, uclar: [0, SARILAN], yak: () => sarildi(s.son), atik: kesim.atik };
+  return d;
+}

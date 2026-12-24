@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title data-en="StandBy+ · YeePyLabs">StandBy+ · YeePyLabs</title>
+  <meta name="description" content="Şarjdaki telefonunuz gece başucu saatiniz, gündüz masa ekranınız olur.">
+  <meta name="theme-color" content="#000000">
+  <link rel="canonical" href="https://yeepylabs.github.io/standby/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://yeepylabs.github.io/standby/">
+  <meta property="og:title" content="StandBy+">
+  <meta property="og:description" content="Şarjdaki telefonunuz gece başucu saatiniz, gündüz masa ekranınız olur.">
+  <meta property="og:image" content="https://yeepylabs.github.io/assets/img/og/standby.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/assets/img/simge.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/img/simge-180.png">
+  <link rel="stylesheet" href="/assets/css/ortak.css">
+  <link rel="stylesheet" href="/assets/css/standby.css">
+  <link rel="stylesheet" href="/assets/css/yalin.css" media="(scripting: none)">
+  <script type="importmap">{"imports":{"three":"/vendor/three/three.module.js","three/addons/":"/vendor/three/addons/"}}</script>
+  <script type="module" src="/assets/js/dil.js" blocking="render"></script>
+  <script type="module" src="/assets/js/gezinme.js"></script>
+</head>
+<body>
+  <canvas id="tuval" aria-hidden="true"></canvas>
+  <main class="kare" data-dunya="standby">
+    <div class="arka"></div>
+    <div class="on">
+      <header class="ust">
+        <a class="ust-ad" href="/">YeePyLabs</a>
+        <nav aria-label="Diğer ürünler" data-en-label="Other products"><a rel="next" href="/stok/">Stok+</a></nav>
+      </header>
+      <div class="yazi hal acik" id="aksam">
+        <h1>StandBy+</h1>
+        <div class="yan">
+          <p data-en="While it charges, your phone is a bedside clock at night and a desk display by day.">Şarjdaki telefonunuz gece başucu saatiniz, gündüz masa ekranınız olur.</p>
+          <div class="eylem">
+            <a class="dugme" data-en="Get it on Google Play" href="https://play.google.com/store/apps/details?id=com.standby.app&amp;hl=tr" target="_blank" rel="noopener">Google Play'den indir</a>
+            <a class="ikinci" data-en="Details" href="#bilgi">Ayrıntılar</a>
+          </div>
+        </div>
+      </div>
+      <div class="yazi hal" id="sabah">
+        <div>
+          <p class="saat">07:00 <span class="premium">Premium</span></p>
+          <h2 data-en="Sunrise alarm">Gün doğumu alarmı</h2>
+        </div>
+        <div class="yan"><p data-en="The screen brightens gradually, starting 20 minutes before your phone's alarm. You can also set it to 10 or 30 minutes.">Telefonunuzun alarmından 20 dakika önce ekran yavaş yavaş aydınlanır. Süreyi 10 ya da 30 dakika da yapabilirsiniz.</p></div>
+      </div>
+      <div class="yazi hal" id="masa">
+        <div>
+          <p class="saat">13:00</p>
+          <h2 data-en="Desk display">Masa ekranı</h2>
+        </div>
+        <div class="yan"><p data-en="Opens by itself on a wireless charger. Arrange 33 widgets your way, or switch to Liquid Glass, the clear theme in Premium.">Kablosuz şarjda kendiliğinden açılır. 33 widget'ı dilediğiniz gibi dizin ya da Premium'daki saydam Liquid Glass temasına geçin.</p></div>
+      </div>
+      <div class="yazi hal" id="yol">
+        <div>
+          <p class="saat">19:00 <span class="premium">Premium</span></p>
+          <h2 data-en="Drive screen">Sürüş ekranı</h2>
+        </div>
+        <div class="yan"><p data-en="Map, music and messages on one screen, with large buttons. Use voice commands, and get directions offline in regions you have downloaded.">Harita, müzik ve mesajlar tek ekranda, büyük düğmelerle. Sesli komutla yönetin, indirdiğiniz bölgelerde internetsiz yol tarifi alın.</p></div>
+      </div>
+      <div class="yazi hal" id="gece">
+        <div>
+          <p class="saat">23:00</p>
+          <h2 data-en="Night mode">Gece modu</h2>
+        </div>
+        <div class="yan">
+          <p data-en="Set night mode to automatic: when the room goes dark, the screen turns red and dims.">Gece modunu otomatiğe alın: oda karardığında ekran kırmızıya döner ve kısılır.</p>
+          <div class="eylem">
+            <a class="dugme" data-en="Get it on Google Play" href="https://play.google.com/store/apps/details?id=com.standby.app&amp;hl=tr" target="_blank" rel="noopener">Google Play'den indir</a>
+            <button class="lamba" type="button" role="switch" aria-checked="true"><span data-en="Lamp">Lamba</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="yazi hal bilgi" id="bilgi">
+        <h2 data-en="Free and Premium">Ücretsiz ve Premium</h2>
+        <table>
+          <thead><tr><td></td><th scope="col" data-en="Free">Ücretsiz</th><th scope="col">Premium</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" data-en="Clock styles">Saat stili</th><td>3</td><td>5</td></tr>
+            <tr><th scope="row" data-en="Widgets">Widget</th><td>17</td><td>33</td></tr>
+            <tr><th scope="row" data-en="Themes">Tema</th><td>2</td><td>14</td></tr>
+            <tr><th scope="row" data-en="Drive screen, sunrise, weather, Liquid Glass, Aura">Sürüş ekranı, gün doğumu, hava durumu, Liquid Glass, Aura</th><td data-en="No">Yok</td><td data-en="Yes">Var</td></tr>
+          </tbody>
+        </table>
+        <p data-en="Watch an ad to try each Premium item once for 12 hours, except Liquid Glass and Aura.">Reklam izleyerek her Premium öğeyi bir kez 12 saat deneyin. Liquid Glass ve Aura hariç.</p>
+        <p><span data-en="Android 8.1 or later, 13 languages, no account.">Android 8.1 ve üzeri, 13 dil, hesap gerekmez.</span> <a class="gizlilik" href="https://yigitkalaycioglu.github.io/standby/" target="_blank" rel="noopener" data-en="Privacy policy">Gizlilik politikası</a></p>
+        <p data-en="Permissions: notifications for messages and music, location for the map, microphone for voice commands, contacts and phone for calls.">İzinler: mesajlar ve müzik için bildirim erişimi, harita için konum, sesli komut için mikrofon, arama için rehber ve telefon.</p>
+        <div class="eylem">
+          <a class="dugme" data-en="Get it on Google Play" href="https://play.google.com/store/apps/details?id=com.standby.app&amp;hl=tr" target="_blank" rel="noopener">Google Play'den indir</a>
+          <a class="ikinci" rel="next" href="/stok/" data-en="Next: Stok+ →">Sıradaki: Stok+ →</a>
+        </div>
+      </div>
+      <nav class="duraklar" aria-label="Bölümler" data-en-label="Sections"><i></i><a href="#aksam" aria-current="step">21:30</a><a href="#sabah">07:00</a><a href="#masa">13:00</a><a href="#yol">19:00</a><a href="#gece">23:00</a><a href="#bilgi" data-en="Info">Bilgi</a></nav>
+    </div>
+  </main>
+</body>
+</html>

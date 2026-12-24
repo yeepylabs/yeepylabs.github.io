@@ -1,0 +1,16 @@
+/* The plain site: without JavaScript (by the media query of its link) or without 3D (gezinme.js turns it on). All stops stand
+   below each other under a still picture. */
+html { height: auto; }
+body { position: static; }
+#tuval, .duraklar, #gkod, .adres, .lamba, #okutucu, .on .sar { display: none; }
+main.kare { height: auto; overflow: visible; background: var(--fon, var(--zemin)); }
+main.kare > .arka { position: static; height: min(56vw, 80svh); background: var(--kare) center / cover; }
+main.kare > .on { position: static; height: auto; min-height: 0; }
+main.kare > .on > .ust { position: absolute; }
+main.kare > .on > .hal.yazi { position: static; display: block; visibility: visible; width: auto !important; max-width: 44rem; padding: 3rem var(--bosluk) 0; }
+main.kare > .on > .hal.bilgi { display: flex; padding-bottom: 4rem; }
+main.kare .okunan { position: static; width: auto; max-width: 30rem; padding: 3rem var(--bosluk) 4rem; }
+[data-dunya=standby] { --kare: url(/assets/img/kare/standby.webp); }
+[data-dunya=stok] { --kare: url(/assets/img/kare/stok.webp); }
+[data-dunya=fastcnc] { --kare: url(/assets/img/kare/fastcnc.webp); }
+[data-dunya=robomimar] { --kare: url(/assets/img/kare/robomimar.webp); }

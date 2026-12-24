@@ -1,0 +1,17 @@
+html:has(> body > main[data-dunya=robomimar]) { background: #efe6d6; }
+[data-dunya=robomimar] {
+  --zemin: #efe6d6; --yazi: #22355a; --dugme: #22355a; --dugme-yazi: #fff; --isik: #e8933a;
+  --fon: linear-gradient(115deg, #e9dcc6 0%, #f3ebdd 45%, #fbf3e3 100%);
+  .sol { left: var(--bosluk); top: 6.75rem; width: 23rem; }
+  :is(h1, h2) { font-size: clamp(3.25rem, 6.6vw, 7.5rem); font-weight: 500; line-height: 0.95; letter-spacing: -0.045em; margin: 0 0 1.5rem -0.04em; }
+  .sol .dugme { margin-top: 1.5rem; }
+  .sol p { font-size: 1.3125rem; line-height: 1.4; text-wrap: pretty; }
+  .sol .durum { margin-top: 1.25rem; }
+  .yazi.hal h2 { font-size: clamp(2.5rem, 4.6vw, 5rem); line-height: 1; margin-bottom: 1.25rem; } /* the scenes of the film */
+  .duraklar { background: #f6eddc; border-radius: 0 0 0.5rem 0.5rem; } /* the house may stand behind it */
+  .ust nav a { padding: 0.25rem 0.625rem; margin: 0 -0.625rem; background: #f6eddc; border-radius: 0.375rem; opacity: 0.86; }
+  .sol .ikinci { display: inline-block; margin-top: 0.5rem; }
+  @media (max-width: 760px), (max-aspect-ratio: 1/1) { .sol { width: auto; right: var(--bosluk); top: 4.75rem; } .sol p { font-size: 1.0625rem; } .duraklar a { font-size: 0.8125rem; } }
+  /* on an upright tablet the open house reaches up behind the text */
+  @media (max-aspect-ratio: 1/1) and (min-aspect-ratio: 3/5) { #icerisi { right: auto; width: 23rem; margin: 0 -1rem; padding: 1rem; background: #f3ebdd; border-radius: 0.5rem; } }
+}

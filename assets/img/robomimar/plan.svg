@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1341" height="1600" viewBox="-6375 -19375 23250 27750">
+<g id="hedge-1" data-type="hedge" data-layer="L-PLNT"><polygon points="-4875,-2375 -4875,-18375 -5375,-18375 -5375,-2375" fill="none" stroke="#2f7d32" stroke-width="15"/><polygon points="-5375,-17875 15875,-17875 15875,-18375 -5375,-18375" fill="none" stroke="#2f7d32" stroke-width="15"/><polygon points="15375,-18375 15375,-2375 15875,-2375 15875,-18375" fill="none" stroke="#2f7d32" stroke-width="15"/></g>
+<g id="hedge-2" data-type="hedge" data-layer="L-PLNT"><polygon points="-5375,-2375 -5375,7375 -4875,7375 -4875,-2375" fill="none" stroke="#2f7d32" stroke-width="15"/><polygon points="-5375,7375 4450,7375 4450,6875 -5375,6875" fill="none" stroke="#2f7d32" stroke-width="15"/></g>
+<g id="hedge-3" data-type="hedge" data-layer="L-PLNT"><polygon points="7650,7375 15875,7375 15875,6875 7650,6875" fill="none" stroke="#2f7d32" stroke-width="15"/><polygon points="15875,7375 15875,-2375 15375,-2375 15375,7375" fill="none" stroke="#2f7d32" stroke-width="15"/></g>
+<polygon points="125,-125 5140,-125 5140,-8875 125,-8875" id="room-1" data-type="room" fill="#e8f0ff" stroke="none"/>
+<polygon points="5260,-125 6840,-125 6840,-3400 6840,-5400 6840,-8875 5260,-8875" id="room-2" data-type="room" fill="#e8f0ff" stroke="none"/>
+<polygon points="6960,-125 10375,-125 10375,-3340 6960,-3340" id="room-3" data-type="room" fill="#e8f0ff" stroke="none"/>
+<polygon points="6960,-3460 10375,-3460 10375,-5340 6960,-5340" id="room-4" data-type="room" fill="#e8f0ff" stroke="none"/>
+<polygon points="6960,-5460 10375,-5460 10375,-8875 6960,-8875" id="room-5" data-type="room" fill="#e8f0ff" stroke="none"/>
+<g id="fitting-29" data-type="fitting" data-layer="A-FURN"><polygon points="6500,-2500 6500,-6500 5600,-6500 5600,-2500" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-38" data-type="fitting" data-layer="A-FURN"><polygon points="7466,-755 9966,-755 9966,-2755 7466,-2755" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-55" data-type="fitting" data-layer="A-FURN"><polygon points="9068,-4495 8268,-4495 8268,-3995 9068,-3995" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-59" data-type="fitting" data-layer="A-FURN"><polygon points="10358,-8045 7458,-8045 7458,-6045 10358,-6045" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-72" data-type="fitting" data-layer="A-FURN"><polygon points="1675,-5950 1675,-3050 3825,-3050 3825,-5950" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-27" data-type="fitting" data-layer="A-FURN"><polygon points="5575,-4000 5575,-5000 5275,-5000 5275,-4000" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-32" data-type="fitting" data-layer="A-FURN"><polygon points="8016,-1130 9416,-1130 9416,-3280 8016,-3280" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="8116,-2750 8666,-2750 8666,-3100 8116,-3100" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="8766,-2750 9316,-2750 9316,-3100 8766,-3100" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="8016,-2630 9416,-2630" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-33" data-type="fitting" data-layer="A-FURN"><polygon points="7436,-2870 7916,-2870 7916,-3290 7436,-3290" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-34" data-type="fitting" data-layer="A-FURN"><polygon points="7816,-3080 7811,-3116 7797,-3150 7775,-3179 7746,-3201 7712,-3215 7676,-3220 7640,-3215 7606,-3201 7577,-3179 7555,-3150 7541,-3116 7536,-3080 7541,-3044 7555,-3010 7577,-2981 7606,-2959 7640,-2945 7676,-2940 7712,-2945 7746,-2959 7775,-2981 7797,-3010 7811,-3044" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-35" data-type="fitting" data-layer="A-FURN"><polygon points="9516,-2870 9996,-2870 9996,-3290 9516,-3290" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-39" data-type="fitting" data-layer="A-FURN"><polygon points="7475,-2254 7475,-2854 6975,-2854 6975,-2254" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="7475,-2254 6975,-2854" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="6975,-2254 7475,-2854" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-40" data-type="fitting" data-layer="A-FURN"><polygon points="8166,-655 9266,-655 9266,-1075 8166,-1075" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-51" data-type="fitting" data-layer="A-FURN"><polygon points="10373,-3605 9813,-3605 9813,-3475 10373,-3475" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="9903,-3820 9909,-3764 9928,-3712 9959,-3668 9998,-3634 10044,-3612 10093,-3605 10142,-3612 10188,-3634 10227,-3668 10258,-3712 10277,-3764 10283,-3820 10277,-3876 10258,-3927 10227,-3972 10188,-4006 10142,-4028 10093,-4035 10044,-4028 9998,-4006 9959,-3972 9928,-3927 9909,-3876" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-52" data-type="fitting" data-layer="A-FURN"><polygon points="9218,-3975 8118,-3975 8118,-3475 9218,-3475" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="8408,-3765 8417,-3724 8443,-3685 8484,-3652 8538,-3626 8601,-3610 8668,-3605 8735,-3610 8798,-3626 8852,-3652 8893,-3685 8919,-3724 8928,-3765 8919,-3806 8893,-3845 8852,-3878 8798,-3904 8735,-3920 8668,-3925 8601,-3920 8538,-3904 8484,-3878 8443,-3845 8417,-3806" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-53" data-type="fitting" data-layer="A-FURN"><polygon points="8573,-4575 10373,-4575 10373,-5325 8573,-5325" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="10247,-4950 10221,-5028 10143,-5100 10020,-5162 9860,-5210 9673,-5240 9473,-5250 9273,-5240 9086,-5210 8926,-5162 8803,-5100 8725,-5028 8699,-4950 8725,-4872 8803,-4800 8926,-4738 9086,-4690 9273,-4660 9473,-4650 9673,-4660 9860,-4690 10020,-4738 10143,-4800 10221,-4872" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-54" data-type="fitting" data-layer="A-FURN"><polygon points="8418,-5225 8918,-5225 8918,-5325 8418,-5325" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-56" data-type="fitting" data-layer="A-FURN"><polygon points="9808,-7670 8008,-7670 8008,-5520 9808,-5520" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="9708,-6050 8958,-6050 8958,-5700 9708,-5700" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="8858,-6050 8108,-6050 8108,-5700 8858,-5700" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="9808,-6170 8008,-6170" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-60" data-type="fitting" data-layer="A-FURN"><polygon points="7525,-7490 7525,-8390 6975,-8390 6975,-7490" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="7525,-7490 6975,-8390" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="6975,-7490 7525,-8390" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-61" data-type="fitting" data-layer="A-FURN"><polygon points="9608,-8145 8208,-8145 8208,-7725 9608,-7725" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-63" data-type="fitting" data-layer="A-FURN"><polygon points="4030,-750 130,-750 130,-130 4030,-130" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="3515,-750 3515,-130" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="3000,-750 3000,-130" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="2856,-626 2344,-626 2344,-254 2856,-254" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="2200,-750 2200,-130" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="1680,-750 1680,-130" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="1450,-550 1452,-532 1459,-515 1471,-501 1485,-489 1502,-482 1520,-480 1538,-482 1555,-489 1569,-501 1581,-515 1588,-532 1590,-550 1588,-568 1581,-585 1569,-599 1555,-611 1538,-618 1520,-620 1502,-618 1485,-611 1471,-599 1459,-585 1452,-568" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="1170,-550 1172,-532 1179,-515 1191,-501 1205,-489 1222,-482 1240,-480 1258,-482 1275,-489 1289,-501 1301,-515 1308,-532 1310,-550 1308,-568 1301,-585 1289,-599 1275,-611 1258,-618 1240,-620 1222,-618 1205,-611 1191,-599 1179,-585 1172,-568" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="1450,-330 1452,-312 1459,-295 1471,-281 1485,-269 1502,-262 1520,-260 1538,-262 1555,-269 1569,-281 1581,-295 1588,-312 1590,-330 1588,-348 1581,-365 1569,-379 1555,-391 1538,-398 1520,-400 1502,-398 1485,-391 1471,-379 1459,-365 1452,-348" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="1170,-330 1172,-312 1179,-295 1191,-281 1205,-269 1222,-262 1240,-260 1258,-262 1275,-269 1289,-281 1301,-295 1308,-312 1310,-330 1308,-348 1301,-365 1289,-379 1275,-391 1258,-398 1240,-400 1222,-398 1205,-391 1191,-379 1179,-365 1172,-348" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="1080,-750 1080,-130" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="830,-750 830,-130" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="830,-750 130,-130" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-64" data-type="fitting" data-layer="A-FURN"><polygon points="980,-1845 3180,-1845 3180,-2745 980,-2745" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-65" data-type="fitting" data-layer="A-FURN"><polygon points="1557,-2715 1550,-2769 1529,-2820 1495,-2863 1452,-2897 1401,-2918 1347,-2925 1293,-2918 1242,-2897 1199,-2863 1165,-2820 1144,-2769 1137,-2715 1144,-2661 1165,-2610 1199,-2567 1242,-2533 1293,-2512 1347,-2505 1401,-2512 1452,-2533 1495,-2567 1529,-2610 1550,-2661" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-66" data-type="fitting" data-layer="A-FURN"><polygon points="2290,-2715 2283,-2769 2262,-2820 2228,-2863 2185,-2897 2134,-2918 2080,-2925 2026,-2918 1975,-2897 1932,-2863 1898,-2820 1877,-2769 1870,-2715 1877,-2661 1898,-2610 1932,-2567 1975,-2533 2026,-2512 2080,-2505 2134,-2512 2185,-2533 2228,-2567 2262,-2610 2283,-2661" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-67" data-type="fitting" data-layer="A-FURN"><polygon points="3023,-2715 3016,-2769 2995,-2820 2961,-2863 2918,-2897 2867,-2918 2813,-2925 2759,-2918 2708,-2897 2665,-2863 2631,-2820 2610,-2769 2603,-2715 2610,-2661 2631,-2610 2665,-2567 2708,-2533 2759,-2512 2813,-2505 2867,-2512 2918,-2533 2961,-2567 2995,-2610 3016,-2661" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-70" data-type="fitting" data-layer="A-FURN"><polygon points="575,-3400 575,-5600 155,-5600 155,-3400" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-71" data-type="fitting" data-layer="A-FURN"><polygon points="3475,-5700 3475,-3300 4425,-3300 4425,-5700" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="3475,-5530 3475,-3470 4225,-3470 4225,-5530" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="3475,-4500 4225,-4500" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-73" data-type="fitting" data-layer="A-FURN"><polygon points="2495,-5100 2495,-3900 3095,-3900 3095,-5100" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-74" data-type="fitting" data-layer="A-FURN"><polygon points="2385,-5465 3205,-5465 3205,-6315 2385,-6315" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="2515,-5465 3075,-5465 3075,-6115 2515,-6115" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-75" data-type="fitting" data-layer="A-FURN"><polygon points="4325,-5990 4317,-6048 4295,-6102 4259,-6149 4213,-6185 4158,-6207 4100,-6215 4042,-6207 3988,-6185 3941,-6149 3905,-6102 3883,-6048 3875,-5990 3883,-5932 3905,-5877 3941,-5831 3988,-5795 4042,-5773 4100,-5765 4158,-5773 4213,-5795 4259,-5831 4295,-5877 4317,-5932" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-76" data-type="fitting" data-layer="A-FURN"><polygon points="4260,-5990 4255,-6031 4239,-6070 4213,-6103 4180,-6129 4141,-6145 4100,-6150 4059,-6145 4020,-6129 3987,-6103 3961,-6070 3945,-6031 3940,-5990 3945,-5949 3961,-5910 3987,-5877 4020,-5851 4059,-5835 4100,-5830 4141,-5835 4180,-5851 4213,-5877 4239,-5910 4255,-5949" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-77" data-type="fitting" data-layer="A-FURN"><polygon points="5000,-8525 4993,-8579 4972,-8630 4938,-8673 4895,-8707 4844,-8728 4790,-8735 4736,-8728 4685,-8707 4642,-8673 4608,-8630 4587,-8579 4580,-8525 4587,-8471 4608,-8420 4642,-8377 4685,-8343 4736,-8322 4790,-8315 4844,-8322 4895,-8343 4938,-8377 4972,-8420 4993,-8471" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-80" data-type="fitting" data-layer="A-FURN"><polygon points="2475,-7950 475,-7950 475,-7000 2475,-7000" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-81" data-type="fitting" data-layer="A-FURN"><polygon points="1932,-7790 2352,-7790 2352,-8270 1932,-8270" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="1942,-8270 2342,-8270 2342,-8330 1942,-8330" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-82" data-type="fitting" data-layer="A-FURN"><polygon points="1265,-7790 1685,-7790 1685,-8270 1265,-8270" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="1275,-8270 1675,-8270 1675,-8330 1275,-8330" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-83" data-type="fitting" data-layer="A-FURN"><polygon points="598,-7790 1018,-7790 1018,-8270 598,-8270" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="608,-8270 1008,-8270 1008,-8330 608,-8330" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-84" data-type="fitting" data-layer="A-FURN"><polygon points="2352,-7160 1932,-7160 1932,-6680 2352,-6680" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="2342,-6680 1942,-6680 1942,-6620 2342,-6620" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-85" data-type="fitting" data-layer="A-FURN"><polygon points="1685,-7160 1265,-7160 1265,-6680 1685,-6680" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="1675,-6680 1275,-6680 1275,-6620 1675,-6620" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<g id="fitting-86" data-type="fitting" data-layer="A-FURN"><polygon points="1018,-7160 598,-7160 598,-6680 1018,-6680" fill="none" stroke="#6b5b4b" stroke-width="12"/><polygon points="1008,-6680 608,-6680 608,-6620 1008,-6620" fill="none" stroke="#6b5b4b" stroke-width="12"/></g>
+<polygon points="-125,-9125 -125,125 0,0 125,-125 125,-8875 0,-9000" id="wall-1" data-type="wall" fill="#444" stroke="none"/>
+<polygon points="5260,-125 5260,-8875 5140,-8875 5140,-125" id="wall-2" data-type="wall" fill="#444" stroke="none"/>
+<polygon points="6960,-125 6960,-8875 6840,-8875 6840,-125" id="wall-3" data-type="wall" fill="#444" stroke="none"/>
+<polygon points="10625,125 10625,-9125 10500,-9000 10375,-8875 10375,-125 10500,0" id="wall-4" data-type="wall" fill="#444" stroke="none"/>
+<polygon points="-125,125 10625,125 10500,0 10375,-125 125,-125 0,0" id="wall-5" data-type="wall" fill="#444" stroke="none"/>
+<polygon points="6960,-3340 10375,-3340 10375,-3460 6960,-3460" id="wall-6" data-type="wall" fill="#444" stroke="none"/>
+<polygon points="6960,-5340 10375,-5340 10375,-5460 6960,-5460" id="wall-7" data-type="wall" fill="#444" stroke="none"/>
+<polygon points="10625,-9125 -125,-9125 0,-9000 125,-8875 10375,-8875 10500,-9000" id="wall-8" data-type="wall" fill="#444" stroke="none"/>
+<polygon id="cladding-2" data-type="cladding" points="5070,125 5110,125 5110,170 5070,170" fill="none" stroke="#555" stroke-width="8"/>
+<polygon id="cladding-2" data-type="cladding" points="5150,125 5190,125 5190,170 5150,170" fill="none" stroke="#555" stroke-width="8"/>
+<polygon id="cladding-2" data-type="cladding" points="5230,125 5270,125 5270,170 5230,170" fill="none" stroke="#555" stroke-width="8"/>
+<polygon id="cladding-2" data-type="cladding" points="5310,125 5350,125 5350,170 5310,170" fill="none" stroke="#555" stroke-width="8"/>
+<polygon id="cladding-2" data-type="cladding" points="5390,125 5430,125 5430,170 5390,170" fill="none" stroke="#555" stroke-width="8"/>
+<polygon id="cladding-2" data-type="cladding" points="5470,125 5500,125 5500,170 5470,170" fill="none" stroke="#555" stroke-width="8"/>
+<polygon id="cladding-2" data-type="cladding" points="6600,125 6630,125 6630,170 6600,170" fill="none" stroke="#555" stroke-width="8"/>
+<polygon id="cladding-2" data-type="cladding" points="6670,125 6710,125 6710,170 6670,170" fill="none" stroke="#555" stroke-width="8"/>
+<polygon id="cladding-2" data-type="cladding" points="6750,125 6790,125 6790,170 6750,170" fill="none" stroke="#555" stroke-width="8"/>
+<polygon id="cladding-2" data-type="cladding" points="6830,125 6870,125 6870,170 6830,170" fill="none" stroke="#555" stroke-width="8"/>
+<polygon id="cladding-2" data-type="cladding" points="6910,125 6950,125 6950,170 6910,170" fill="none" stroke="#555" stroke-width="8"/>
+<polygon id="cladding-2" data-type="cladding" points="6990,125 7030,125 7030,170 6990,170" fill="none" stroke="#555" stroke-width="8"/>
+<polygon points="5500,126 6600,126 6600,-126 5500,-126" id="door-1" data-type="door" fill="#ffffff" stroke="none"/>
+<path data-layer="A-DOOR" d="M 6600 0 A 1100 1100 0 0 0 5500 -1100" fill="none" stroke="#c60" stroke-width="20"/>
+<line data-layer="A-DOOR" x1="5500" y1="0" x2="5500" y2="-1100" stroke="#c60" stroke-width="30"/>
+<polygon points="5261,-300 5261,-1200 5139,-1200 5139,-300" id="door-2" data-type="door" fill="#ffffff" stroke="none"/>
+<path data-layer="A-DOOR" d="M 5200 -1200 A 900 900 0 0 0 4300 -300" fill="none" stroke="#c60" stroke-width="20"/>
+<line data-layer="A-DOOR" x1="5200" y1="-300" x2="4300" y2="-300" stroke="#c60" stroke-width="30"/>
+<polygon points="6961,-5700 6961,-6600 6839,-6600 6839,-5700" id="door-3" data-type="door" fill="#ffffff" stroke="none"/>
+<path data-layer="A-DOOR" d="M 6900 -6600 A 900 900 0 0 1 7800 -5700" fill="none" stroke="#c60" stroke-width="20"/>
+<line data-layer="A-DOOR" x1="6900" y1="-5700" x2="7800" y2="-5700" stroke="#c60" stroke-width="30"/>
+<polygon points="6961,-300 6961,-1200 6839,-1200 6839,-300" id="door-4" data-type="door" fill="#ffffff" stroke="none"/>
+<path data-layer="A-DOOR" d="M 6900 -1200 A 900 900 0 0 1 7800 -300" fill="none" stroke="#c60" stroke-width="20"/>
+<line data-layer="A-DOOR" x1="6900" y1="-300" x2="7800" y2="-300" stroke="#c60" stroke-width="30"/>
+<polygon points="6961,-3700 6961,-4500 6839,-4500 6839,-3700" id="door-5" data-type="door" fill="#ffffff" stroke="none"/>
+<path data-layer="A-DOOR" d="M 6900 -4500 A 800 800 0 0 1 7700 -3700" fill="none" stroke="#c60" stroke-width="20"/>
+<line data-layer="A-DOOR" x1="6900" y1="-3700" x2="7700" y2="-3700" stroke="#c60" stroke-width="30"/>
+<polygon points="1500,126 3700,126 3700,-126 1500,-126" id="window-1" data-type="window" fill="#ffffff" stroke="none"/>
+<line data-layer="A-GLAZ" x1="1500" y1="0" x2="3700" y2="0" stroke="#06c" stroke-width="30"/>
+<polygon points="4100,-9126 1100,-9126 1100,-8874 4100,-8874" id="window-2" data-type="window" fill="#ffffff" stroke="none"/>
+<line data-layer="A-GLAZ" x1="4100" y1="-9000" x2="1100" y2="-9000" stroke="#06c" stroke-width="30"/>
+<polygon points="6400,-9126 5700,-9126 5700,-8874 6400,-8874" id="window-3" data-type="window" fill="#ffffff" stroke="none"/>
+<line data-layer="A-GLAZ" x1="6400" y1="-9000" x2="5700" y2="-9000" stroke="#06c" stroke-width="30"/>
+<polygon points="7700,126 9700,126 9700,-126 7700,-126" id="window-4" data-type="window" fill="#ffffff" stroke="none"/>
+<line data-layer="A-GLAZ" x1="7700" y1="0" x2="9700" y2="0" stroke="#06c" stroke-width="30"/>
+<polygon points="10626,-700 10626,-2700 10374,-2700 10374,-700" id="window-5" data-type="window" fill="#ffffff" stroke="none"/>
+<line data-layer="A-GLAZ" x1="10500" y1="-700" x2="10500" y2="-2700" stroke="#06c" stroke-width="30"/>
+<polygon points="10626,-4050 10626,-4750 10374,-4750 10374,-4050" id="window-6" data-type="window" fill="#ffffff" stroke="none"/>
+<line data-layer="A-GLAZ" x1="10500" y1="-4050" x2="10500" y2="-4750" stroke="#06c" stroke-width="30"/>
+<polygon points="9950,-9126 7450,-9126 7450,-8874 9950,-8874" id="window-7" data-type="window" fill="#ffffff" stroke="none"/>
+<line data-layer="A-GLAZ" x1="9950" y1="-9000" x2="7450" y2="-9000" stroke="#06c" stroke-width="30"/>
+<polygon points="10626,-6100 10626,-8300 10374,-8300 10374,-6100" id="window-8" data-type="window" fill="#ffffff" stroke="none"/>
+<line data-layer="A-GLAZ" x1="10500" y1="-6100" x2="10500" y2="-8300" stroke="#06c" stroke-width="30"/>
+<text data-layer="A-AREA-IDEN" x="2633" y="-4500" font-size="300" text-anchor="middle">Salon + Mutfak 43.88 m²</text>
+<text data-layer="A-AREA-IDEN" x="6313" y="-4467" font-size="300" text-anchor="middle">Antre 13.82 m²</text>
+<text data-layer="A-AREA-IDEN" x="8668" y="-1732" font-size="300" text-anchor="middle">Yatak Odası 10.98 m²</text>
+<text data-layer="A-AREA-IDEN" x="8668" y="-4400" font-size="300" text-anchor="middle">Banyo 6.42 m²</text>
+<text data-layer="A-AREA-IDEN" x="8668" y="-7167" font-size="300" text-anchor="middle">Ebeveyn Yatak Odası 11.66 m²</text>
+<text data-layer="A-ANNO-IDEN" x="0" y="-4500" font-size="150" fill="#a00">wall-1</text>
+<text data-layer="A-ANNO-IDEN" x="5200" y="-4500" font-size="150" fill="#a00">wall-2</text>
+<text data-layer="A-ANNO-IDEN" x="6900" y="-4500" font-size="150" fill="#a00">wall-3</text>
+<text data-layer="A-ANNO-IDEN" x="10500" y="-4500" font-size="150" fill="#a00">wall-4</text>
+<text data-layer="A-ANNO-IDEN" x="5250" y="0" font-size="150" fill="#a00">wall-5</text>
+<text data-layer="A-ANNO-IDEN" x="8700" y="-3400" font-size="150" fill="#a00">wall-6</text>
+<text data-layer="A-ANNO-IDEN" x="8700" y="-5400" font-size="150" fill="#a00">wall-7</text>
+<text data-layer="A-ANNO-IDEN" x="5250" y="-9000" font-size="150" fill="#a00">wall-8</text>
+<text data-layer="A-ANNO-IDEN" x="6050" y="0" font-size="150" fill="#a00">door-1</text>
+<text data-layer="A-ANNO-IDEN" x="5200" y="-750" font-size="150" fill="#a00">door-2</text>
+<text data-layer="A-ANNO-IDEN" x="6900" y="-6150" font-size="150" fill="#a00">door-3</text>
+<text data-layer="A-ANNO-IDEN" x="6900" y="-750" font-size="150" fill="#a00">door-4</text>
+<text data-layer="A-ANNO-IDEN" x="6900" y="-4100" font-size="150" fill="#a00">door-5</text>
+<text data-layer="A-ANNO-IDEN" x="2600" y="0" font-size="150" fill="#a00">window-1</text>
+<text data-layer="A-ANNO-IDEN" x="2600" y="-9000" font-size="150" fill="#a00">window-2</text>
+<text data-layer="A-ANNO-IDEN" x="6050" y="-9000" font-size="150" fill="#a00">window-3</text>
+<text data-layer="A-ANNO-IDEN" x="8700" y="0" font-size="150" fill="#a00">window-4</text>
+<text data-layer="A-ANNO-IDEN" x="10500" y="-1700" font-size="150" fill="#a00">window-5</text>
+<text data-layer="A-ANNO-IDEN" x="10500" y="-4400" font-size="150" fill="#a00">window-6</text>
+<text data-layer="A-ANNO-IDEN" x="8700" y="-9000" font-size="150" fill="#a00">window-7</text>
+<text data-layer="A-ANNO-IDEN" x="10500" y="-7200" font-size="150" fill="#a00">window-8</text>
+<circle data-layer="A-ANNO-TAG" data-for="door-1" cx="6050" cy="425" r="200" fill="none" stroke="#333" stroke-width="15"/>
+<text data-layer="A-ANNO-TAG" x="6050" y="495" font-size="200" text-anchor="middle">K3</text>
+<circle data-layer="A-ANNO-TAG" data-for="door-2" cx="5560" cy="-750" r="200" fill="none" stroke="#333" stroke-width="15"/>
+<text data-layer="A-ANNO-TAG" x="5560" y="-680" font-size="200" text-anchor="middle">K2</text>
+<circle data-layer="A-ANNO-TAG" data-for="door-3" cx="6540" cy="-6150" r="200" fill="none" stroke="#333" stroke-width="15"/>
+<text data-layer="A-ANNO-TAG" x="6540" y="-6080" font-size="200" text-anchor="middle">K2</text>
+<circle data-layer="A-ANNO-TAG" data-for="door-4" cx="6540" cy="-750" r="200" fill="none" stroke="#333" stroke-width="15"/>
+<text data-layer="A-ANNO-TAG" x="6540" y="-680" font-size="200" text-anchor="middle">K2</text>
+<circle data-layer="A-ANNO-TAG" data-for="door-5" cx="6540" cy="-4100" r="200" fill="none" stroke="#333" stroke-width="15"/>
+<text data-layer="A-ANNO-TAG" x="6540" y="-4030" font-size="200" text-anchor="middle">K1</text>
+<circle data-layer="A-ANNO-TAG" data-for="window-1" cx="2600" cy="425" r="200" fill="none" stroke="#333" stroke-width="15"/>
+<text data-layer="A-ANNO-TAG" x="2600" y="495" font-size="200" text-anchor="middle">P3</text>
+<circle data-layer="A-ANNO-TAG" data-for="window-2" cx="2600" cy="-9425" r="200" fill="none" stroke="#333" stroke-width="15"/>
+<text data-layer="A-ANNO-TAG" x="2600" y="-9355" font-size="200" text-anchor="middle">P7</text>
+<circle data-layer="A-ANNO-TAG" data-for="window-3" cx="6050" cy="-9425" r="200" fill="none" stroke="#333" stroke-width="15"/>
+<text data-layer="A-ANNO-TAG" x="6050" y="-9355" font-size="200" text-anchor="middle">P1</text>
+<circle data-layer="A-ANNO-TAG" data-for="window-4" cx="8700" cy="425" r="200" fill="none" stroke="#333" stroke-width="15"/>
+<text data-layer="A-ANNO-TAG" x="8700" y="495" font-size="200" text-anchor="middle">P2</text>
+<circle data-layer="A-ANNO-TAG" data-for="window-5" cx="10925" cy="-1700" r="200" fill="none" stroke="#333" stroke-width="15"/>
+<text data-layer="A-ANNO-TAG" x="10925" y="-1630" font-size="200" text-anchor="middle">P2</text>
+<circle data-layer="A-ANNO-TAG" data-for="window-6" cx="10925" cy="-4400" r="200" fill="none" stroke="#333" stroke-width="15"/>
+<text data-layer="A-ANNO-TAG" x="10925" y="-4330" font-size="200" text-anchor="middle">P5</text>
+<circle data-layer="A-ANNO-TAG" data-for="window-7" cx="8700" cy="-9425" r="200" fill="none" stroke="#333" stroke-width="15"/>
+<text data-layer="A-ANNO-TAG" x="8700" y="-9355" font-size="200" text-anchor="middle">P6</text>
+<circle data-layer="A-ANNO-TAG" data-for="window-8" cx="10925" cy="-7200" r="200" fill="none" stroke="#333" stroke-width="15"/>
+<text data-layer="A-ANNO-TAG" x="10925" y="-7130" font-size="200" text-anchor="middle">P4</text>
+</svg>
