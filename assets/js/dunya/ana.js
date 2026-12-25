@@ -34,5 +34,18 @@ export function kur(r) {
   b.rotation.set(0.5, -0.6, 0.09);
   sahne.add(katman(b, KAHRAMAN));
   const kamera = new THREE.PerspectiveCamera(26, 1, 0.1, 50); kamera.position.set(0, 0, 8.9);
-  return { sahne, kamera, kadraj: perspektif(kamera, 26, 0.02, 0.15), kahraman: { nesne: b, kutu: new THREE.Vector3(...bicim.kutu) } };
+  // Upright, the block hangs by the small viewport (the height of .on), not by the taller canvas: with the address bar shown it
+  // would fall onto the product list.
+  const genis = perspektif(kamera, 26, 0.02, 0.15);
+  let boyut, dik;
+  const kadraj = (w, h) => {
+    if (w >= h) return genis(w, h);
+    if (boyut !== w + 'x' + h) {
+      const gorunen = document.querySelector('.on')?.clientHeight;
+      if (gorunen) boyut = w + 'x' + h;
+      dik = perspektif(kamera, 26, 0.02, 0.56 * (gorunen || h) / h - 0.5);
+    }
+    dik(w, h);
+  };
+  return { sahne, kamera, kadraj, kahraman: { nesne: b, kutu: new THREE.Vector3(...bicim.kutu) } };
 }

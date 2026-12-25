@@ -11,7 +11,7 @@ html:has(> body > main[data-dunya=ana]) { background: #060607; }
   @media (max-width: 760px), (max-aspect-ratio: 1/1) {
     .ust { flex-direction: column; gap: 1.25rem; }
     .ust p { padding-right: 6rem; } .ust .dugme { margin-left: 0; } .dil { position: absolute; right: var(--bosluk); top: 1.125rem; }
-    .marka { top: 45%; }
+    .marka { top: max(41svh, 246px); } /* small viewport like the list; dunya/ana.js hangs the block under it by the same height */
     .urunler { grid-template-columns: 1fr 1fr; gap: 1.25rem; font-size: 0.9375rem; }
   }
 }
