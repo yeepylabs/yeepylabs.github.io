@@ -1,6 +1,6 @@
 // RoboMimar "Gün": the furnished house stands on the sheet that carries its own plan, in low morning sun.
 import * as THREE from 'three';
-import { isikHaritasi, model, perspektif } from '../cekirdek.js';
+import { DOKUNMATIK, isikHaritasi, model, perspektif } from '../cekirdek.js';
 import { ara } from '../gecis.js';
 
 const KESIT = 6.2;                             // section plane of the opening, x in metres
@@ -10,7 +10,7 @@ const KESIT = 6.2;                             // section plane of the opening, 
  * card strip by strip, one per frame: a transition may be playing meanwhile.
  */
 async function planDokusu(r) {
-  const b = await createImageBitmap(await (await fetch('/assets/img/robomimar/plan.webp')).blob(), { imageOrientation: 'flipY', colorSpaceConversion: 'none' });
+  const b = await createImageBitmap(await (await fetch(`/assets/img/robomimar/plan${DOKUNMATIK ? '-m' : ''}.webp`)).blob(), { imageOrientation: 'flipY', colorSpaceConversion: 'none' });
   const t = new THREE.DataTexture(null, b.width, b.height, THREE.RedFormat), kaynak = new THREE.Texture(b), BOY = 512;
   Object.assign(t, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: r.capabilities.getMaxAnisotropy(), needsUpdate: true });
   t.source.dataReady = false; r.initTexture(t); // only takes the space
@@ -70,7 +70,7 @@ export async function kur(r, main) {
   sahne.add(golge, cizim);
   const gunes = new THREE.DirectionalLight('#ffd2a0', 4.6);
   gunes.position.set(17, 9.5, 5); gunes.target.position.set(5, 0, -4.5); gunes.castShadow = true;
-  gunes.shadow.mapSize.set(4096, 4096); gunes.shadow.bias = -0.0004; gunes.shadow.normalBias = 0.02; gunes.shadow.radius = 2.5;
+  gunes.shadow.mapSize.setScalar(DOKUNMATIK ? 2048 : 4096); // the shadow is drawn again in every frame of the film gunes.shadow.bias = -0.0004; gunes.shadow.normalBias = 0.02; gunes.shadow.radius = 2.5;
   Object.assign(gunes.shadow.camera, { left: -13, right: 13, top: 11, bottom: -11, near: 1, far: 45 });
   gunes.shadow.autoUpdate = false; gunes.shadow.needsUpdate = true; // the shadow only changes with the planes and the sun
   sahne.add(gunes, gunes.target);

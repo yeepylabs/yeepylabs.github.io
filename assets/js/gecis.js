@@ -3,7 +3,7 @@
 // What the visitor sees: one calm camera path from the one resting picture to the other. The light of the old world goes down,
 // a long studio strip glides over the object, and the light of the new world comes up behind it, softly, across the window.
 import * as THREE from 'three';
-import { KAHRAMAN, ORTAM, parla, USTLUK } from './cekirdek.js';
+import { KAHRAMAN, oran, ORTAM, parla, USTLUK } from './cekirdek.js';
 
 const Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 
@@ -130,6 +130,7 @@ function dunyaCiz(r, d, w, h, { poz = null, uzak = 0, isik = 1, oda = 0, serit =
 
 export function boyut(r) {
   const c = r.domElement, w = c.clientWidth, h = c.clientHeight, s = r.getSize(new THREE.Vector2());
+  if (r.getPixelRatio() !== oran()) r.setPixelRatio(oran());
   if (s.x !== w || s.y !== h) r.setSize(w, h, false);
   return [w, h];
 }

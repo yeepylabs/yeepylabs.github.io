@@ -1,6 +1,6 @@
 // Links, history and loading. Every page works on its own; with this file the change from one to the next is one continuous move.
 import * as THREE from 'three';
-import { dokulariYukle, dunyaKur, dunyaSil, motor, parla } from './cekirdek.js';
+import { DOKUNMATIK, dokulariYukle, dunyaKur, dunyaSil, hizla, motor, nefes, nefesteBekle, netlestir, olcKare, parla } from './cekirdek.js';
 import { BEKLE, ciz, dur, isikGecir, temizle, yazi } from './gecis.js';
 import { cevir, degistir, dil, dondur, hazirla, isit } from './dil.js';
 import * as film from './film.js';
@@ -112,7 +112,9 @@ function filmi(s) {
 }
 
 /** The page on screen comes to rest: its film can be scrolled, or its picture is drawn once. */
-function yerinde() { if (simdi.haller.length) film.ac(filmi(simdi), simdi.hal); else dur(r, simdi.dunya); }
+function yerinde() { if (simdi.haller.length) film.ac(filmi(simdi), simdi.hal); else { dur(r, simdi.dunya); netlestir(durgun, yenile); } }
+const durgun = () => !gecis && !film.oynuyor();
+if (DOKUNMATIK) nefesteBekle(film.degisiyor);
 const yenile = () => { if (simdi.haller.length) film.yenile(); else dur(r, simdi.dunya); };
 
 /** Shaders are built without blocking, also those for the reflection of the studio strip. */
@@ -129,10 +131,13 @@ async function onden(yol) {
   s.isindi = true;
   // a few frames of the move itself (without the pages), so the mask and the tool are ready too
   const [a, b] = [bu, s].map(({ bicim, dunya }) => ({ bicim, dunya }));
-  r.setScissorTest(true); r.setScissor(0, 0, 1, 1);
-  dur(r, s.dunya); for (const t of [0.1, 0.25, 0.5, 0.8, 0.9]) ciz(r, a, b, t);
-  r.setScissorTest(false);
-  yenile();
+  const isler = [() => dur(r, s.dunya), ...[0.1, 0.25, 0.5, 0.8, 0.9].map((t) => () => ciz(r, a, b, t))];
+  // on a phone one per frame, each followed by the picture of the page: the canvas keeps nothing from one frame to the next
+  for (const [i, is] of isler.entries()) {
+    if (DOKUNMATIK) { await nefes(); if (gecis || film.oynuyor() || film.dokunuluyor() || sayfalar.get(yol) !== s || !s.dunya || kat(simdi).dunya !== a.dunya) { s.isindi = false; return; } }
+    r.setScissorTest(true); r.setScissor(0, 0, 1, 1); is(); r.setScissorTest(false);
+    if (DOKUNMATIK || i === isler.length - 1) yenile();
+  }
   // the browser needs up to 70 ms for the first gradient of its kind: let it paint two pixels of the page background now
   const arka = s.main.querySelector('.arka'), iz = arka.parentNode.cloneNode(); iz.append(arka.cloneNode()); iz.setAttribute('aria-hidden', 'true');
   iz.style.cssText = 'position: fixed; inset: 0 auto auto 0; width: 2px; height: 2px; min-height: 0; opacity: 0.01; z-index: 3; pointer-events: none';
@@ -186,9 +191,9 @@ async function git(yol, ters, hal = 0) {
       // same layers, so the later page in the document lies on top: that must be `ust`
       if (ters) kaynak.main.before(hedef.main); else kaynak.main.after(hedef.main);
     }).catch(cik);
-    let once = performance.now();
+    let once = performance.now(); hizla();
     const adim = (simdiki) => {
-      const dt = Math.min(0.05, (simdiki - once) / 1000); once = simdiki;
+      const dt = Math.min(0.05, (simdiki - once) / 1000); olcKare(simdiki - once); once = simdiki;
       ilerle(g, dt);
       if (g.t === g.son && g.kaynak.main) { bitir(g); return; }
       ciz(r, g.alt, g.ust, g.t, g.ek);
@@ -268,7 +273,7 @@ function baglan() {
     const geri = e.state.sira < kayit.sira, ters = geri ? !kayit.ters : e.state.ters;
     kayit = e.state; git(yolu(location.href), ters, kayit.hal);
   });
-  addEventListener('pointerover', (e) => { const l = icLink(e); if (l && !gecis) onden(l.yol); });
+  addEventListener('pointerover', (e) => { const l = e.pointerType === 'mouse' && icLink(e); if (l && !gecis) onden(l.yol); });
 }
 
 // ---- language
@@ -283,7 +288,7 @@ addEventListener('click', (e) => {
 });
 
 /** A world at rest has changed something in its picture. A page move or a language change draws every frame anyway. */
-addEventListener('ciz', (e) => { if (!gecis && !dilde && simdi.dunya && kat(simdi).dunya === e.detail?.()) yenile(); });
+addEventListener('ciz', (e) => { if (gecis || dilde || !simdi.dunya || kat(simdi).dunya !== e.detail?.() || film.oynuyor()) return; hizla(); yenile(); netlestir(durgun, yenile); });
 
 // ---- start
 const ilk = simdi = sayfa(yolu(location.href), document);

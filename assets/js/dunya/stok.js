@@ -219,7 +219,7 @@ export async function kur(r, main) {
     return etiketler.filter((e) => isik2.ray.intersectsBox(kutu.setFromCenterAndSize(e.m, v3.set(e.w * 1.9, e.h * 2, 0.05)))).sort((p, q) => q.m.z - p.m.z)[0] ?? null;
   };
   main.addEventListener('click', (o) => { if (o.target.closest('#okutucu')) okut(etiketler[++sira * 7 % etiketler.length]); else { const e = koliBul(o); if (e) okut(e); } });
-  main.addEventListener('pointermove', (o) => { main.style.cursor = koliBul(o) ? 'pointer' : ''; });
+  main.addEventListener('pointermove', (o) => { if (o.pointerType === 'mouse') main.style.cursor = koliBul(o) ? 'pointer' : ''; });
 
   const d = { sahne, kamera, kadraj, kahraman: { nesne: koli.grup, kutu: koli.boy }, yaklas, film, uclar: [0, AKTAR], yak: () => bosalt(), atik: [hedef, cevre] };
   return d;

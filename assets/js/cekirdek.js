@@ -3,8 +3,34 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
+/** A phone or tablet: the picture is drawn coarser while it moves, and heavy work waits its turn. */
+export const DOKUNMATIK = matchMedia('(pointer: coarse)').matches;
+
+// ---- resolution: full at rest; on a touch device lower while the picture moves, and lower still if frames keep coming late
+const TAM_ORAN = Math.min(Math.max(devicePixelRatio, 2), 3), KADEMELER = [2, 1.75, 1.5]; // at least 2x, so ordinary screens get supersampled edges
+let oranSimdi = TAM_ORAN, kademe = 0, bekleyen = 0, enKisa = 50, kare = 0, gec = 0;
+export const oran = () => oranSimdi;
+/** The time between two frames of a moving picture. */
+export function olcKare(ms) { if (!DOKUNMATIK || ms <= 0) return; enKisa = Math.max(6, Math.min(enKisa, ms)); kare++; if (ms > enKisa * 1.6) gec++; }
+/** The picture starts to move. The step only changes here, never in the middle of a move. */
+export function hizla() {
+  if (!DOKUNMATIK) return;
+  clearTimeout(bekleyen);
+  if (oranSimdi !== TAM_ORAN) return;
+  if (kare > 30) { if (gec > kare / 4 && kademe < KADEMELER.length - 1) kademe++; kare = gec = 0; }
+  oranSimdi = Math.min(KADEMELER[kademe], TAM_ORAN);
+}
+/** A moment after the picture has come to rest (`serbest` still true) it is drawn once more in full resolution. */
+export function netlestir(serbest, ciz) {
+  if (!DOKUNMATIK) return;
+  clearTimeout(bekleyen); bekleyen = setTimeout(() => { if (oranSimdi !== TAM_ORAN && serbest()) { oranSimdi = TAM_ORAN; ciz(); } }, 120);
+}
+
+let mesgul = () => false;
+/** While `f` is true, the building of worlds waits (a film is moving on a touch device). */
+export const nefesteBekle = (f) => { mesgul = f; };
 /** Lets a frame through between two pieces of heavy work: a transition may be playing while a world is built. */
-export const nefes = () => new Promise((ok) => requestAnimationFrame(() => setTimeout(ok)));
+export const nefes = () => new Promise((ok) => { let n = 0; const f = () => requestAnimationFrame(() => (mesgul() && n++ < 300 ? f() : setTimeout(ok))); f(); });
 
 /** Decoded away from the main thread; a bitmap cannot be flipped later, so `ters` does it here. */
 async function doku(yol, ters) {
@@ -89,7 +115,7 @@ export function telefon(ekranDokusu, cevre) {
 /** The one renderer of the site. Nothing clears by itself: a frame is put together from several passes. */
 export function motor() {
   const r = new THREE.WebGLRenderer({ canvas: document.getElementById('tuval'), antialias: true, alpha: true, powerPreference: 'high-performance' });
-  r.setPixelRatio(Math.min(Math.max(devicePixelRatio, 2), 3)); // at least 2x, so ordinary screens get supersampled edges
+  r.setPixelRatio(oran());
   r.autoClear = false; r.setClearColor(0, 0); r.localClippingEnabled = true; // the first clear is opaque black unless told otherwise
   r.debug.checkShaderErrors = false; // asking for the log waits for the whole driver; a broken shader still shows up in the console
   r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
