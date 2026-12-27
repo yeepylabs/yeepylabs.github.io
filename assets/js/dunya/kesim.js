@@ -1,6 +1,7 @@
 // The billet of the FastCNC+ world, cut on the graphics card. Every move of the real toolpath is drawn into a height map, so the
 // surface is a pure function of time and can be wound forwards and backwards. Millimetres; time is the length of the path.
 import * as THREE from 'three';
+import { golgele } from '../cekirdek.js';
 
 const H = 0.1;                                 // grid step
 const RAPID = 5, DEGISIM = 160;                // how much faster a rapid move is; pause between two tools
@@ -82,10 +83,7 @@ export function kesimKur(r, yol, s) {
     ortak.uT.value.set(sol, sag); ortak.uDuz.value = duz;
   };
   /** Builds the shaders of the cut without blocking; they depend on the target they draw to. */
-  const derle = () => {
-    const onceki = r.getRenderTarget(); r.setRenderTarget(haritalar[0].yuzey);
-    const isler = boyalar.map(([, m]) => { cizer.material = m; return r.compileAsync(sahne, kam); }); r.setRenderTarget(onceki); return Promise.all(isler);
-  };
+  const derle = async () => { for (const [, m] of boyalar) { cizer.material = m; await golgele(r, sahne, kam, haritalar[0].yuzey); } };
 
   // the surface: one small tile, repeated; its corners are lifted by the height map
   const TX = 20, TY = 20, cx = (nx - 1) / TX, cy = (ny - 1) / TY, P = [], N = [], I = [], K = [];

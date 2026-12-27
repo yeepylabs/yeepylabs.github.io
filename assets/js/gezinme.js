@@ -1,6 +1,6 @@
 // Links, history and loading. Every page works on its own; with this file the change from one to the next is one continuous move.
 import * as THREE from 'three';
-import { DOKUNMATIK, dokulariYukle, dunyaKur, dunyaSil, hizla, motor, nefes, nefesteBekle, netlestir, olcKare, parla } from './cekirdek.js';
+import { DOKUNMATIK, dokulariYukle, dunyaKur, dunyaSil, hizla, motor, nefes, nefesteBekle, netlestir, olcKare, parla, soluk, tekTek } from './cekirdek.js';
 import { BEKLE, ciz, dur, isikGecir, maskeDerle, temizle, yazi } from './gecis.js';
 import { cevir, degistir, dil, dondur, hazirla, isit } from './dil.js';
 import * as film from './film.js';
@@ -134,7 +134,8 @@ function yerinde() {
   if (simdi.haller.length) film.ac(filmi(simdi), simdi.hal); else { dur(r, simdi.dunya); netlestir(durgun, yenile); }
 }
 const durgun = () => !gecis && !film.oynuyor();
-if (DOKUNMATIK) nefesteBekle(film.degisiyor);
+// while a move between two loaded worlds plays, nothing else is loaded; a move that waits for its world is never held up
+nefesteBekle(() => !!(gecis?.alt?.main && gecis.ust.main) || (DOKUNMATIK && film.degisiyor()));
 const yenile = () => { if (simdi.haller.length) film.yenile(); else dur(r, simdi.dunya); };
 
 const golgeHedefi = new THREE.WebGLRenderTarget(1, 1); // stands for the shadow map: shaders depend on where they draw
@@ -144,8 +145,7 @@ const golgeHedefi = new THREE.WebGLRenderTarget(1, 1); // stands for the shadow 
  * map, which three.js would only ask for (and wait for) at the first drawing. Then each is used for the first time.
  */
 async function derle(d) {
-  maskeDerle(r); const isler = [], golge = new Map(); let son = performance.now() + 4;
-  const ara = async () => { if (performance.now() > son) { await nefes(); son = performance.now() + 4; } };
+  maskeDerle(r); const isler = [], golge = new Map();
   d.sahne.traverse((o) => {
     if (!o.material) return; const m = o.material; isler.push([o, m, null]);
     if (!o.castShadow) return;
@@ -154,13 +154,13 @@ async function derle(d) {
   });
   d.parilti?.forEach(([o, , m]) => isler.push([o, m, null]));
   for (const [o, m, hedef] of isler) {
-    const asil = o.material; o.material = m; r.toneMapping = d.ton; r.setRenderTarget(hedef);
+    const asil = o.material, n = r.info.programs.length; o.material = m; r.toneMapping = d.ton; r.setRenderTarget(hedef);
     r.compile({ traverse: (f) => f(o), traverseVisible() {} }, d.kamera, d.sahne); // this object without its children
-    r.setRenderTarget(null); o.material = asil; await ara();
+    r.setRenderTarget(null); o.material = asil; await tekTek(r, n); await soluk();
   }
   const hepsi = r.info.programs;
   while (!hepsi.every((p) => p.isReady())) await new Promise((ok) => setTimeout(ok, 10));
-  for (let i = 0; i < hepsi.length; i++) { hepsi[i].getUniforms(); await ara(); }
+  for (let i = 0; i < hepsi.length; i++) { hepsi[i].getUniforms(); await soluk(); }
   await dokulariYukle(r, d.sahne);
 }
 

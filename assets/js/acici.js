@@ -4,9 +4,9 @@
 // strip but keeps the whole picture behind it, and WebGL then reads each strip from the top of that picture.
 const BOY = 512, HAM = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }, CEVIR = { ...HAM, imageOrientation: 'flipY' };
 
-onmessage = async ({ data: { no, yol, ters } }) => {
+onmessage = async ({ data: { no, yol, ters, resim } }) => { // `resim`: an open picture instead of a file
   try {
-    const b = await createImageBitmap(await (await fetch(yol)).blob(), ters ? HAM : CEVIR);
+    const b = await createImageBitmap(resim ?? await (await fetch(yol)).blob(), ters ? HAM : CEVIR);
     postMessage({ no, w: b.width, h: b.height });
     for (let y = 0; y < b.height; y += BOY) {
       const h = Math.min(BOY, b.height - y), parca = await createImageBitmap(b, 0, b.height - y - h, b.width, h, CEVIR);

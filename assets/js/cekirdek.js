@@ -29,7 +29,7 @@ export function netlestir(serbest, ciz) {
 }
 
 let mesgul = () => false;
-/** While `f` is true, the building of worlds waits (a film is moving on a touch device). */
+/** While `f` is true, the loading of worlds waits: a page move is playing, or a film is moving on a touch device. */
 export const nefesteBekle = (f) => { mesgul = f; };
 /** Lets a frame through between two pieces of heavy work: a transition may be playing while a world is built. */
 export const nefes = () => new Promise((ok) => { let n = 0; const f = () => requestAnimationFrame(() => (mesgul() && n++ < 300 ? f() : setTimeout(ok))); f(); });
@@ -37,7 +37,9 @@ export const nefes = () => new Promise((ok) => { let n = 0; const f = () => requ
 let cizici = null, acici = null, sayac = 0; const beklenen = new Map(), seritler = []; // the renderer; the worker; its open jobs; strips on their way to the card
 
 /** Hands strips to the graphics card, a few milliseconds per frame. */
+let bekledi = 0; // frames the strips have waited; the same limit as in `nefes`
 function bosalt() {
+  if (!mesgul()) bekledi = 0; else if (bekledi++ < 300) { requestAnimationFrame(bosalt); return; }
   const son = performance.now() + 4;
   while (seritler.length && performance.now() < son) seritler.shift()();
   if (seritler.length) requestAnimationFrame(bosalt);
@@ -45,9 +47,10 @@ function bosalt() {
 
 /**
  * A picture as a texture that already lies on the graphics card; `ayar`: its properties, `ters`: flipped. It is opened in a
- * worker and arrives in strips (`acici.js`): a transition may be playing meanwhile.
+ * worker and arrives in strips (`acici.js`): a transition may be playing meanwhile. With `hazir`, a texture that has its
+ * picture already (from a model) goes to the card the same way; `yol` then only names it.
  */
-export function doku(yol, ters, ayar) {
+export function doku(yol, ters, ayar, hazir) {
   if (!acici) {
     acici = new Worker('/assets/js/acici.js');
     acici.onmessage = ({ data }) => beklenen.get(data.no)?.(data);
@@ -59,15 +62,16 @@ export function doku(yol, ters, ayar) {
       if (hata || son) beklenen.delete(no);
       if (hata) { olmadi(new Error(`${yol}: ${hata}`)); return; }
       seritler.push(w ? () => {
-        t = Object.assign(new THREE.Texture({ width: w, height: h }), { flipY: false, ...ayar, needsUpdate: true });
+        t = hazir ?? Object.assign(new THREE.Texture({ width: w, height: h }), { flipY: false, ...ayar, needsUpdate: true });
         t.source.dataReady = false; cizici.initTexture(t); // only takes the space
       } : () => {
         t.generateMipmaps = son; cizici.copyTextureToTexture(new THREE.Texture(parca), t, null, new THREE.Vector2(0, y)); parca.close();
-        if (son) tamam(t);
+        if (son) { t.source.dataReady = true; tamam(t); }
       });
       if (seritler.length === 1) requestAnimationFrame(bosalt);
     });
-    acici.postMessage({ no, yol, ters });
+    const resim = hazir?.image; if (resim) hazir.image = { width: resim.width, height: resim.height };
+    acici.postMessage({ no, yol, ters, resim }, resim ? [resim] : []); // handed over: a copy of a large picture takes 50 ms
   });
 }
 
@@ -76,9 +80,36 @@ export async function dokulariYukle(r, sahne) {
   const hepsi = new Set(); let son = performance.now() + 4;
   sahne.traverse((o) => { for (const m of [o.material ?? []].flat()) for (const v of [...Object.values(m), ...Object.values(m.uniforms ?? {}).map((u) => u.value)]) if (v?.isTexture && !v.isRenderTargetTexture) hepsi.add(v); });
   for (const t of hepsi) {
-    r.initTexture(t);
-    if (performance.now() > son) { await new Promise((ok) => requestAnimationFrame(ok)); son = performance.now() + 4; }
+    if (mesgul() || performance.now() > son) { await nefes(); son = performance.now() + 4; }
+    // a large picture of a model would stop the picture for several frames if it went up in one piece
+    if (t.image instanceof ImageBitmap && t.image.width * t.image.height > 4e6 && !r.properties.get(t).__webglTexture) await doku(t.name, false, null, t);
+    else r.initTexture(t);
   }
+}
+
+/**
+ * Builds the shaders of `sahne` as `kamera` draws it into `hedef`, without blocking. A card that cannot compile in the
+ * background (most Android phones) stops the picture for every shader asked for: there they are built a few milliseconds per frame.
+ */
+export async function golgele(r, sahne, kamera, hedef) {
+  const onceki = r.getRenderTarget();
+  if (r.extensions.has('KHR_parallel_shader_compile')) { r.setRenderTarget(hedef); const is = r.compileAsync(sahne, kamera); r.setRenderTarget(onceki); await is; return; }
+  const hepsi = []; sahne.traverse((o) => { if (o.material) hepsi.push(o); });
+  for (const o of hepsi) {
+    const n = r.info.programs.length;
+    r.setRenderTarget(hedef); r.compile({ traverse: (f) => f(o), traverseVisible() {} }, kamera, sahne); r.setRenderTarget(onceki);
+    await tekTek(r, n);
+  }
+}
+
+let dilim = 0; // the end of the time that shaders may take of this frame, shared by everything that builds them
+/** Lets a frame through once the work of this one has taken a few milliseconds. */
+export const soluk = async () => { if (performance.now() > dilim) { await nefes(); dilim = performance.now() + 4; } };
+
+/** After a compile: where it runs in the foreground, waits for the shaders that are new since there were `n`, a few milliseconds per frame. */
+export async function tekTek(r, n) {
+  if (r.extensions.has('KHR_parallel_shader_compile')) return;
+  for (const p of r.info.programs.slice(n)) { p.getUniforms(); await soluk(); }
 }
 
 export const model = async (ad) => (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/assets/3d/' + ad)).scene;

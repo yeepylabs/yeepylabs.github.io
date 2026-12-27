@@ -1,6 +1,6 @@
 // Stok+ "Depo": isometric racks in the app's layout; the phone reads a real label and shows it live.
 import * as THREE from 'three';
-import { darKayma, dokulariYukle, isikHaritasi, KAHRAMAN, katman, model, nefes, studyo, telefon, USTLUK } from '../cekirdek.js';
+import { darKayma, dokulariYukle, golgele, isikHaritasi, KAHRAMAN, katman, model, nefes, studyo, telefon, USTLUK } from '../cekirdek.js';
 import { dil } from '../dil.js';
 import { ara } from '../gecis.js';
 
@@ -134,8 +134,8 @@ export async function kur(r, main) {
   const iz = new THREE.Mesh(new THREE.PlaneGeometry(et.w * 1.24, 0.013), new THREE.MeshBasicMaterial({ color: KEHRIBAR, transparent: true, toneMapped: false })); iz.position.copy(s);
   sahne.add(dik, katman(isin, USTLUK), katman(iz, USTLUK));
 
-  await nefes(); goz.layers.enableAll(); r.setRenderTarget(hedef); const derlendi = r.compileAsync(sahne, goz); r.setRenderTarget(null);
-  await derlendi; await dokulariYukle(r, sahne);
+  await nefes(); goz.layers.enableAll();
+  await golgele(r, sahne, goz, hedef); await dokulariYukle(r, sahne);
   dik.visible = isin.visible = iz.visible = false;
   r.setClearColor('#dfe3e0', 1); r.setRenderTarget(hedef); r.clear(); r.render(sahne, goz); r.setRenderTarget(null); r.setClearColor(0, 0);
   dik.visible = isin.visible = iz.visible = true;
