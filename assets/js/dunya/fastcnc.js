@@ -1,7 +1,7 @@
 // FastCNC+ "Atölye": the real toolpath cuts the billet here, in the browser. Units are millimetres.
 import * as THREE from 'three';
 import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
-import { nefes, perspektif, rastgele, studyo } from '../cekirdek.js';
+import { darKayma, nefes,perspektif, rastgele, studyo } from '../cekirdek.js';
 import { ara } from '../gecis.js';
 import { cizgiler, kesimKur, saat } from './kesim.js';
 
@@ -133,7 +133,7 @@ export async function kur(r, main) {
     { k: uzak(-0.62, 0.55, 0.68, 330), b: M, sx: -0.22, sy: 0, dar: -0.3, enaz: 1.3, tur: 1, kod: 0, T: () => s.son }];
   const CANLI = 3, SARILAN = 4, yer = { ...ACILIS, T: T0, sol: T0, sag: T0, duz: -1e3, kalk: 0 };
   const kamera = new THREE.PerspectiveCamera(24, 1, 1, 2000);
-  const kadraj = (w, h) => { kamera.position.set(...yer.k); kamera.lookAt(...yer.b); const dar = w < h; perspektif(kamera, 24, dar ? yer.darx : yer.sx, dar ? yer.dar : yer.sy, dar ? yer.enaz : 1.6)(w, h); cizgi.u.uEkran.value.set(w, h); };
+  const kadraj = (w, h) => { kamera.position.set(...yer.k); kamera.lookAt(...yer.b); const dar = w < h; perspektif(kamera, 24, dar ? yer.darx : yer.sx, dar ? darKayma(yer.dar, w, h) : yer.sy, dar ? yer.enaz : 1.6)(w, h); cizgi.u.uEkran.value.set(w, h); };
   const kalkik = (T) => Math.max(kis(1 - (s.son - T) / 60), s.an(T).kalk); // the finished part stands alone
 
   const liste = main.querySelector('#gkod'), satirlar = Array.from({ length: 8 }, (_, i) => { const e = document.createElement('li'); if (i === 5) e.className = 'simdi'; return e; }); liste.append(...satirlar);

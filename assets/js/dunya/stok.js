@@ -1,6 +1,6 @@
 // Stok+ "Depo": isometric racks in the app's layout; the phone reads a real label and shows it live.
 import * as THREE from 'three';
-import { dokulariYukle, isikHaritasi, KAHRAMAN, katman, model, studyo, telefon, USTLUK } from '../cekirdek.js';
+import { darKayma, dokulariYukle,isikHaritasi, KAHRAMAN, katman, model, studyo, telefon, USTLUK } from '../cekirdek.js';
 import { dil } from '../dil.js';
 import { ara } from '../gecis.js';
 
@@ -159,7 +159,7 @@ export async function kur(r, main) {
   const TEL1 = dik.position.clone(), TEL2 = new THREE.Vector3(et.m.x + 0.6, et.m.y - 0.03, et.m.z + 0.95), KUCUK = 6.4;
   const kamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 80), bakis = new THREE.Vector3(-0.62, 0.62, 1).multiplyScalar(22), bak = new THREE.Vector3();
   const kadraj = (w, h) => {
-    const dar = w < h, y = yer.boy * Math.max(1, (dar ? yer.enaz : 1.6) / (w / h)), x = y * w / h, sx = dar ? yer.darx : yer.sx, sy = dar ? yer.dar : yer.sy;
+    const dar = w < h, y = yer.boy * Math.max(1, (dar ? yer.enaz : 1.6) / (w / h)), x = y * w / h, sx = dar ? yer.darx : yer.sx, sy = dar ? darKayma(yer.dar, w, h) : yer.sy;
     kamera.position.copy(bak.set(...yer.bak)).add(bakis); kamera.lookAt(bak);
     Object.assign(kamera, { left: -x * (1 + 2 * sx), right: x * (1 - 2 * sx), top: y * (1 + 2 * sy), bottom: -y * (1 - 2 * sy) });
   };

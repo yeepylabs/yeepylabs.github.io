@@ -1,6 +1,6 @@
 // StandBy+ "Gece": bedside table, lamp on, phone on the magnetic stand lighting the wood in front of it.
 import * as THREE from 'three';
-import { isikHaritasi, KAHRAMAN, katman, model, perspektif, resim, studyo, telefon } from '../cekirdek.js';
+import { darKayma, isikHaritasi,KAHRAMAN, katman, model, perspektif, resim, studyo, telefon } from '../cekirdek.js';
 import { ara } from '../gecis.js';
 import { kabinKur } from './kabin.js';
 import { yolKur } from './yol.js';
@@ -132,7 +132,7 @@ export async function kur(r, main) {
   // What the film sets: `yer` is the present mixture of two entries of SAHNE.
   // `sil`: how far the screen of `yeni` has moved over that of `eski`, along a soft edge; `dogum`: the sunrise on the two of them.
   const yer = { ...ACILIS, kabin: 0, dar: ACILIS.sy, enaz: 1.6, gun: new THREE.Color(), eski: ACILIS, yeni: ACILIS, sil: 1, uyanik: 1, dogum: [0, 0] };
-  const kadraj = (w, h) => { kamera.position.set(...yer.k); kamera.lookAt(...yer.b); const dar = w < h; perspektif(kamera, yer.aci, dar ? 0 : yer.sx, dar ? yer.dar : yer.sy, yer.enaz)(w, h); };
+  const kadraj = (w, h) => { kamera.position.set(...yer.k); kamera.lookAt(...yer.b); const dar = w < h; perspektif(kamera, yer.aci, dar ? 0 : yer.sx, dar ? darKayma(yer.dar, w, h) : yer.sy, yer.enaz)(w, h); };
   tel.position.set(...TEL); tel.rotation.x = -14 * Math.PI / 180; let sonKare = 0;
   /** The film from state `a` to `b`, a function of t; only the road also knows the time. Returns what `dur` needs besides. */
   const film = (a, b, t) => {

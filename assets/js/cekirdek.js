@@ -175,6 +175,17 @@ export function dunyaSil(d) {
   at(d.sahne.environment); (d.atik ?? []).forEach(at); d.parilti?.forEach(([, , m]) => m.dispose());
 }
 
+let olcu = '', gorunen = 0;
+/** Upright, an object hangs by the small viewport (the height of .on), not by the taller canvas: with the address bar shown it
+ * would slide down onto the text. Turns `dar`, the downward shift as a fraction of the visible height, into one of the canvas. */
+export function darKayma(dar, w, h) {
+  if (olcu !== w + 'x' + h) {
+    gorunen = document.querySelector('.on')?.clientHeight;
+    if (gorunen) olcu = w + 'x' + h; // read once per size
+  }
+  return (0.5 + dar) * (gorunen || h) / h - 0.5;
+}
+
 /** Perspective framing: keeps the same width in view on narrow windows, then shifts the picture (fractions of the window). */
 export function perspektif(kamera, aci, sx = 0, sy = 0, enaz = 1.6) {
   return (w, h) => {

@@ -1,6 +1,6 @@
 // RoboMimar "Gün": the furnished house stands on the sheet that carries its own plan, in low morning sun.
 import * as THREE from 'three';
-import { DOKUNMATIK, isikHaritasi, model, perspektif } from '../cekirdek.js';
+import { darKayma, DOKUNMATIK,isikHaritasi, model, perspektif } from '../cekirdek.js';
 import { ara } from '../gecis.js';
 
 const KESIT = 6.2;                             // section plane of the opening, x in metres
@@ -86,11 +86,11 @@ export async function kur(r, main) {
   const SAHNE = [ACILIS,
     { k: [5, 37, 1.2], b: [5, 0, -4.6], sx: 0.16, sy: 0.02, dar: 0.07, enaz: 0.95, kes: TAM, duvar: YOK, esya: YOK, zemin: -4, arsa: 0, saat: () => SABAH },
     { k: [-13, 20, 22], b: [5, 0.8, -4.5], sx: 0.16, sy: 0.04, dar: 0.08, enaz: 0.95, kes: TAM, duvar: YUKSEK, esya: YOK, zemin: TAM, arsa: 0, saat: () => 640 },
-    { k: [6.8, 16.6, 7.6], b: [3.9, 0.4, -4.4], sx: 0.15, sy: 0.05, dar: 0.1, enaz: 0.8, kes: TAM, duvar: YUKSEK, esya: YUKSEK, zemin: TAM, arsa: 0, saat: () => 700 },
+    { k: [6.8, 16.6, 7.6], b: [3.9, 0.4, -4.4], sx: 0.15, sy: 0.05, dar: 0.14, enaz: 0.8, kes: TAM, duvar: YUKSEK, esya: YUKSEK, zemin: TAM, arsa: 0, saat: () => 700 },
     { ...ACILIS, kes: TAM, saat: () => secilen },
     { k: [23.5, 19, 20.5], b: [5, 0.6, -4.5], sx: -0.25, sy: 0.02, dar: -0.28, enaz: 1.15, kes: TAM, duvar: YUKSEK, esya: YUKSEK, zemin: TAM, arsa: 0, saat: () => 600 }];
   const ISIK = 4, yer = { ...ACILIS, saat: SABAH }, yon3 = new THREE.Vector3(), kamera = new THREE.PerspectiveCamera(24, 1, 0.5, 120);
-  const kadraj = (w, h) => { kamera.position.set(...yer.k); kamera.lookAt(...yer.b); const dar = w < h; perspektif(kamera, 24, dar ? 0 : yer.sx, dar ? yer.dar : yer.sy, dar ? yer.enaz : 1.6)(w, h); arsa.value = dar ? 0 : yer.arsa; }; // in a narrow window those lines would cross the text
+  const kadraj = (w, h) => { kamera.position.set(...yer.k); kamera.lookAt(...yer.b); const dar = w < h; perspektif(kamera, 24, dar ? 0 : yer.sx, dar ? darKayma(yer.dar, w, h) : yer.sy, dar ? yer.enaz : 1.6)(w, h); arsa.value = dar ? 0 : yer.arsa; }; // in a narrow window those lines would cross the text
   // what is taken away goes in the reverse order of what is built: floor, walls, furniture
   const KURAR = { zemin: [0.08, 0.46], duvar: [0.2, 0.84], esya: [0.4, 0.96] }, SOKER = { esya: [0.04, 0.46], duvar: [0.2, 0.8], zemin: [0.5, 0.9] };
   const film = (a, b, t) => {

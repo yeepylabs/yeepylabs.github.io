@@ -1,6 +1,6 @@
 // Home: a raw sawn block hangs in the dark under one strip light. The brand name is HTML behind the canvas.
 import * as THREE from 'three';
-import { blok, KAHRAMAN, katman, perspektif, rastgele, studyo } from '../cekirdek.js';
+import { blok, darKayma, KAHRAMAN,katman, perspektif, rastgele, studyo } from '../cekirdek.js';
 
 /** Saw marks: long uneven lines with a few deeper scratches, used as bump and roughness. */
 function testereIzi() {
@@ -34,18 +34,6 @@ export function kur(r) {
   b.rotation.set(0.5, -0.6, 0.09);
   sahne.add(katman(b, KAHRAMAN));
   const kamera = new THREE.PerspectiveCamera(26, 1, 0.1, 50); kamera.position.set(0, 0, 8.9);
-  // Upright, the block hangs by the small viewport (the height of .on), not by the taller canvas: with the address bar shown it
-  // would fall onto the product list.
-  const genis = perspektif(kamera, 26, 0.02, 0.15);
-  let boyut, dik;
-  const kadraj = (w, h) => {
-    if (w >= h) return genis(w, h);
-    if (boyut !== w + 'x' + h) {
-      const gorunen = document.querySelector('.on')?.clientHeight;
-      if (gorunen) boyut = w + 'x' + h;
-      dik = perspektif(kamera, 26, 0.02, 0.56 * (gorunen || h) / h - 0.5);
-    }
-    dik(w, h);
-  };
+  const kadraj = (w, h) => perspektif(kamera, 26, 0.02, w < h ? darKayma(0.06, w, h) : 0.15)(w, h);
   return { sahne, kamera, kadraj, kahraman: { nesne: b, kutu: new THREE.Vector3(...bicim.kutu) } };
 }
