@@ -11,12 +11,15 @@ const KESIT = 6.2;                             // section plane of the opening, 
  */
 async function planDokusu(r) {
   const b = await createImageBitmap(await (await fetch(`/assets/img/robomimar/plan${DOKUNMATIK ? '-m' : ''}.webp`)).blob(), { imageOrientation: 'flipY', colorSpaceConversion: 'none' });
-  const t = new THREE.DataTexture(null, b.width, b.height, THREE.RedFormat), kaynak = new THREE.Texture(b), BOY = 512;
+  const t = new THREE.DataTexture(null, b.width, b.height, THREE.RedFormat), BOY = 512;
   Object.assign(t, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: r.capabilities.getMaxAnisotropy(), needsUpdate: true });
   t.source.dataReady = false; r.initTexture(t); // only takes the space
   for (let y = 0; y < b.height; y += BOY) {
-    const son = Math.min(b.height, y + BOY); t.generateMipmaps = son === b.height;
-    r.copyTextureToTexture(kaynak, t, new THREE.Box2(new THREE.Vector2(0, y), new THREE.Vector2(b.width, son)), new THREE.Vector2(0, y));
+    const boy = Math.min(BOY, b.height - y); t.generateMipmaps = y + boy === b.height;
+    // each strip is cut out first: uploading a region of the whole bitmap processes all of it at once on the first strip
+    const parca = await createImageBitmap(b, 0, y, b.width, boy, { colorSpaceConversion: 'none' });
+    r.copyTextureToTexture(new THREE.Texture(parca), t, null, new THREE.Vector2(0, y));
+    parca.close();
     await new Promise((ok) => requestAnimationFrame(ok));
   }
   b.close();
