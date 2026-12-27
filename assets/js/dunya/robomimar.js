@@ -70,7 +70,8 @@ export async function kur(r, main) {
   sahne.add(golge, cizim);
   const gunes = new THREE.DirectionalLight('#ffd2a0', 4.6);
   gunes.position.set(17, 9.5, 5); gunes.target.position.set(5, 0, -4.5); gunes.castShadow = true;
-  gunes.shadow.mapSize.setScalar(DOKUNMATIK ? 2048 : 4096); // the shadow is drawn again in every frame of the film gunes.shadow.bias = -0.0004; gunes.shadow.normalBias = 0.02; gunes.shadow.radius = 2.5;
+  gunes.shadow.mapSize.setScalar(DOKUNMATIK ? 2048 : 4096); // the shadow is drawn again in every frame of the film
+  gunes.shadow.bias = -0.0004; gunes.shadow.normalBias = 0.02; gunes.shadow.radius = 2.5;
   Object.assign(gunes.shadow.camera, { left: -13, right: 13, top: 11, bottom: -11, near: 1, far: 45 });
   gunes.shadow.autoUpdate = false; gunes.shadow.needsUpdate = true; // the shadow only changes with the planes and the sun
   sahne.add(gunes, gunes.target);
