@@ -6,23 +6,25 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 /** A phone or tablet: the picture is drawn coarser while it moves, and heavy work waits its turn. */
 export const DOKUNMATIK = matchMedia('(pointer: coarse)').matches;
 
-// ---- resolution: full at rest; on a touch device lower while the picture moves, and lower still if frames keep coming late
-const TAM_ORAN = Math.min(Math.max(devicePixelRatio, 2), 3), KADEMELER = [2, 1.75, 1.5]; // at least 2x, so ordinary screens get supersampled edges
+// ---- resolution: full at rest, lower while the picture moves, and lower still if frames keep coming late
+const TAM_ORAN = Math.min(Math.max(devicePixelRatio, 2), 3); // at least 2x, so ordinary screens get supersampled edges
+// the steps of a moving picture: on touch devices from 2x down, on a desktop from the screen's own pixels down
+const KADEMELER = DOKUNMATIK ? [2, 1.75, 1.5] : [Math.min(Math.max(devicePixelRatio, 1), 2), Math.min(Math.max(devicePixelRatio * 0.75, 1), 1.5)];
 let oranSimdi = TAM_ORAN, kademe = 0, bekleyen = 0, enKisa = 50, kare = 0, gec = 0;
 export const oran = () => oranSimdi;
+/** The ratio the next move will be drawn in. */
+export const hareketOrani = () => Math.min(KADEMELER[kademe], TAM_ORAN);
 /** The time between two frames of a moving picture. */
-export function olcKare(ms) { if (!DOKUNMATIK || ms <= 0) return; enKisa = Math.max(6, Math.min(enKisa, ms)); kare++; if (ms > enKisa * 1.6) gec++; }
+export function olcKare(ms) { if (ms <= 0) return; enKisa = Math.max(6, Math.min(enKisa, ms)); kare++; if (ms > enKisa * 1.6) gec++; }
 /** The picture starts to move. The step only changes here, never in the middle of a move. */
 export function hizla() {
-  if (!DOKUNMATIK) return;
   clearTimeout(bekleyen);
   if (oranSimdi !== TAM_ORAN) return;
   if (kare > 30) { if (gec > kare / 4 && kademe < KADEMELER.length - 1) kademe++; kare = gec = 0; }
-  oranSimdi = Math.min(KADEMELER[kademe], TAM_ORAN);
+  oranSimdi = hareketOrani();
 }
 /** A moment after the picture has come to rest (`serbest` still true) it is drawn once more in full resolution. */
 export function netlestir(serbest, ciz) {
-  if (!DOKUNMATIK) return;
   clearTimeout(bekleyen); bekleyen = setTimeout(() => { if (oranSimdi !== TAM_ORAN && serbest()) { oranSimdi = TAM_ORAN; ciz(); } }, 120);
 }
 

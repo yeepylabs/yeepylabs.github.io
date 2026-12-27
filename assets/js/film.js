@@ -12,6 +12,7 @@ const PARMAK_IZLE = 30, PARMAK_OTUR = 5.5;     // the same under a finger: quick
 const EN_HIZLI = 2.4;                          // states per second
 const YOL = 0.6, BASLA = 30, GERI = 24;        // screen heights for one state; pixels that make a swipe, and that take it back
 const ARA = 160, YETER = 24;                   // ms of pause that end a movement of the wheel or on a pad; pixels that make one on a pad
+const ARALIK = 10.5;                           // ms at least between two frames of a picture that moves by itself
 
 const kok = document.documentElement, tuval = document.getElementById('tuval'), sade = matchMedia('(prefers-reduced-motion: reduce)');
 const kis = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -19,7 +20,7 @@ const kis = (x, a, b) => Math.min(b, Math.max(a, x));
 let film = null, p = 0, v = 0;                 // position shown and its speed: state number + fraction; inside a far jump 0 … 1
 let atla = null;                               // a far jump { a, b, son }: one direct change instead of all those in between
 let acele = null;                              // the page is being left: { k, tamam }
-let calisiyor = false, once = 0, ek = 0, cizilen = '', dokunuyor = false, sonKaydirma = 0, yon = 1, bilinenY = 0, soluyor = false;
+let calisiyor = false, once = 0, cizildi = 0, ek = 0, cizilen = '', dokunuyor = false, sonKaydirma = 0, yon = 1, bilinenY = 0, soluyor = false;
 let parmak = null, parmakla = false, oynar = false; // the running swipe; the last move came from a finger; the picture is changing
 let cark = 0, ped = { zaman: 0 }, yer = 0;     // time of the last notch; the movement on a touch pad; the place last scrolled to
 
@@ -87,7 +88,8 @@ function adim(simdi) {
     p = kis(p, 0, film.son); const i = Math.floor(p), k = Number.isInteger(p);
     if (k) ek = 0;
     const yeni = k ? `${i} ${i} 0 0` : `${i} ${i + 1} ${p - i} ${ek}`;
-    if (yeni !== cizilen || film.canli) canli = k ? goster(i, i, 0) : goster(i, i + 1, p - i);
+    // a picture that only lives on by itself needs no more than 60-90 frames a second, whatever the screen can do
+    if (yeni !== cizilen || (film.canli && simdi - cizildi >= ARALIK)) { canli = k ? goster(i, i, 0) : goster(i, i + 1, p - i); cizildi = simdi; } else canli = film.canli;
     if (k && vardi && sakin && p === hedefBul(simdi)[0]) {
       if (acele) { const { tamam } = acele; acele = null; film.k = p; calisiyor = false; tamam(); return; }
       if (film.k !== p) { film.k = p; film.oturdu(p); }
@@ -112,7 +114,7 @@ async function sadeKare(h, sakin) {
   if (acele) { const { tamam } = acele; acele = null; tamam(); }
 }
 
-function calistir() { if (!film || calisiyor) return; calisiyor = true; once = performance.now(); hizla(); requestAnimationFrame(kare); }
+function calistir() { if (!film || calisiyor) return; calisiyor = true; once = performance.now(); if (!sade.matches) hizla(); requestAnimationFrame(kare); }
 const durgun = () => film && !calisiyor;
 
 /**

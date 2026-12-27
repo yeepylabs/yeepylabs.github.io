@@ -171,7 +171,7 @@ async function onden(yol) {
   s.isindi = true;
   // a few frames of the move itself (without the pages), so the mask and the tool are ready too
   const [a, b] = [bu, s].map(({ bicim, dunya }) => ({ bicim, dunya }));
-  const isler = [() => dur(r, s.dunya), ...[0.1, 0.25, 0.5, 0.8, 0.9].map((t) => () => ciz(r, a, b, t))];
+  const isler = [() => dur(r, s.dunya), ...[0.1, 0.25, 0.5, 0.8, 0.9].map((t) => () => ciz(r, a, b, t, 0, true))];
   // one per frame, each followed by the picture of the page: the canvas keeps nothing from one frame to the next
   for (const is of isler) {
     await nefes(); if (gecis || film.oynuyor() || film.dokunuluyor() || sayfalar.get(yol) !== s || !s.dunya || kat(simdi).dunya !== a.dunya) { s.isindi = false; return; }
@@ -325,7 +325,12 @@ function baglan() {
 // ---- language
 /** The light passes over the object as well, unless a move is playing or the world is not there yet. */
 let dilde = false;
-const isik = (p) => { dilde = p !== null; if (gecis || film.oynuyor() || !simdi.dunya) return; const d = kat(simdi).dunya; if (p === null) yenile(); else if (!isikGecir(r, d, p)) dur(r, d); };
+const isik = (p) => {
+  dilde = p !== null; if (gecis || film.oynuyor() || !simdi.dunya) return;
+  const d = kat(simdi).dunya;
+  if (p === null) { yenile(); netlestir(durgun, yenile); return; }
+  hizla(); if (!isikGecir(r, d, p)) dur(r, d);
+};
 addEventListener('click', (e) => {
   const main = e.target.closest?.('.dil')?.closest('.hal, main'); if (!main) return;
   degistir(main, kat(simdi).yon ?? [1, 0], sade.matches, isik); baslik(simdi); harita.dilDegisti();

@@ -3,7 +3,7 @@
 // What the visitor sees: one calm camera path from the one resting picture to the other. The light of the old world goes down,
 // a long studio strip glides over the object, and the light of the new world comes up behind it, softly, across the window.
 import * as THREE from 'three';
-import { KAHRAMAN, oran, ORTAM, parla, USTLUK } from './cekirdek.js';
+import { hareketOrani, KAHRAMAN, oran, ORTAM, parla, USTLUK } from './cekirdek.js';
 
 const Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 
@@ -56,8 +56,9 @@ const birlestir = new THREE.ShaderMaterial({ vertexShader: TAM, depthTest: false
 export const maskeDerle = (r) => { for (const m of [sondur, birlestir]) { ekran.material = m; r.compile(ekran, duz); } };
 
 const kopya = [null, null];
-function kopyala(r, i) {
-  const { width, height } = r.domElement;
+/** A copy of the canvas. `isinma`: a warm-up at rest makes it in the size of the coming move, not of the canvas as it is now. */
+function kopyala(r, i, isinma) {
+  const c = r.domElement, width = isinma ? Math.floor(c.clientWidth * hareketOrani()) : c.width, height = isinma ? Math.floor(c.clientHeight * hareketOrani()) : c.height;
   if (kopya[i]?.image.width !== width || kopya[i].image.height !== height) { kopya[i]?.dispose(); kopya[i] = new THREE.FramebufferTexture(width, height); }
   r.copyFramebufferToTexture(kopya[i]); return kopya[i];
 }
@@ -152,7 +153,7 @@ export function isikGecir(r, d, p) {
 }
 
 /** `alt` and `ust` are { bicim, dunya, main }; `dunya` and `main` may still be missing on the side the sweep has not reached. */
-export function ciz(r, alt, ust, t, ek = 0) {
+export function ciz(r, alt, ust, t, ek = 0, isinma = false) {
   if (alt.dunya && alt.dunya === ust.dunya) { ayniDunya(r, alt, ust, t); return; }
   const [w, h] = boyut(r), e = evre(t), A = alt.dunya, B = ust.dunya, s = A && B ? e.supur : Math.round(e.supur);
   const poz = karistir(karistir(A && duran(A, w, h), yakin(alt.bicim, ust.bicim, w, h), e.git), B && duran(B, w, h), e.gel);
@@ -161,10 +162,10 @@ export function ciz(r, alt, ust, t, ek = 0) {
   const ortak = { poz: t > 0 && t < 1 ? yol : null, aci: 0.34 * e.kay + 0.2 * nefes };
   r.clear();
   if (s < 1) dunyaCiz(r, A, w, h, { ...ortak, uzak: e.git, isik: e.altIsik, oda: e.altOda, serit: e.altSerit });
-  if (s > 0 && s < 1) { birlestir.uniforms.a.value = kopyala(r, 0); r.clear(); }
+  if (s > 0 && s < 1) { birlestir.uniforms.a.value = kopyala(r, 0, isinma); r.clear(); }
   if (s > 0) dunyaCiz(r, B, w, h, { ...ortak, uzak: 1 - e.gel, isik: e.ustIsik, oda: e.ustOda, serit: e.ustSerit });
   if (s > 0 && s < 1) {
-    const u = birlestir.uniforms; u.b.value = kopyala(r, 1); r.clear();
+    const u = birlestir.uniforms; u.b.value = kopyala(r, 1, isinma); r.clear();
     u.boy.value.set(r.domElement.width, r.domElement.height); u.yon.value.set(...B.yon); u.s.value = s;
     u.fon.value.forEach((v, i) => { const c = new THREE.Color(A.fon[i] ?? A.fon[0]).convertLinearToSRGB(); v.set(c.r, c.g, c.b); });
     if (A.fonAci) { // the angle and length of a CSS gradient line
