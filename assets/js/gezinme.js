@@ -54,7 +54,7 @@ function sayfa(yol, belge) {
     if (!belge) await derle(d);
     const yeni = s.yollar ? film.vitrin(m) : [];
     for (const x of belge ? yeni : [m]) hazirla(x); // as late as possible: the language may have changed while the world was loading
-    s.haller = [...m.querySelectorAll('.hal')]; s.dunya = d; s.main = m; sec(s, 0);
+    s.haller = [...m.querySelectorAll('.hal')]; s.dunya = d; s.main = m; d.dil?.(dil, true); sec(s, 0);
     return s;
   });
   s.hazir.catch(() => sayfalar.delete(yol));
@@ -325,10 +325,12 @@ function baglan() {
 // ---- language
 /** The light passes over the object as well, unless a move is playing or the world is not there yet. */
 let dilde = false;
-const isik = (p) => { dilde = p !== null; if (gecis || film.oynuyor() || !simdi.dunya) return; if (p === null) yenile(); else isikGecir(r, kat(simdi).dunya, p); };
+const isik = (p) => { dilde = p !== null; if (gecis || film.oynuyor() || !simdi.dunya) return; const d = kat(simdi).dunya; if (p === null) yenile(); else if (!isikGecir(r, d, p)) dur(r, d); };
 addEventListener('click', (e) => {
   const main = e.target.closest?.('.dil')?.closest('.hal, main'); if (!main) return;
   degistir(main, kat(simdi).yon ?? [1, 0], sade.matches, isik); baslik(simdi); harita.dilDegisti();
+  // what a world shows in words of its own (the live binding `dil` is the new language now); unseen worlds change at once
+  for (const s of sayfalar.values()) s.dunya?.dil?.(dil, s.dunya !== kat(simdi).dunya);
   // everything that is not on screen changes at once
   for (const s of sayfalar.values()) if (s.main) for (const x of s.main.contains(main) ? s.haller.filter((h) => h !== main && !h.classList.contains('acik')) : [s.main]) cevir(x);
 });

@@ -1,12 +1,17 @@
 // RoboMimar "Gün": the furnished house stands on the sheet that carries its own plan, in low morning sun.
 import * as THREE from 'three';
 import { darKayma, doku, DOKUNMATIK, isikHaritasi, model, perspektif } from '../cekirdek.js';
+import { dil } from '../dil.js';
 import { ara } from '../gecis.js';
 
 const KESIT = 6.2;                             // section plane of the opening, x in metres
 
-/** The real plan as ink on paper (`kaynak/plan.mjs` draws it from plan.svg), 56 megapixels. */
-const planDokusu = (r) => doku(`/assets/img/robomimar/plan${DOKUNMATIK ? '-m' : ''}.webp`, true, { format: THREE.RedFormat, anisotropy: r.capabilities.getMaxAnisotropy() });
+/**
+ * The real plan as ink on paper (`kaynak/plan.mjs` draws it from plan.svg), 56 megapixels; `ad` is a piece of the same grid
+ * with nothing but the room names, Turkish in red and English in green.
+ */
+const planDokusu = (r, ad, format) => doku(`/assets/img/robomimar/${ad}${DOKUNMATIK ? '-m' : ''}.webp`, true, { format, anisotropy: r.capabilities.getMaxAnisotropy() });
+const SURE = 1.05;                             // seconds from one language to the other, as the light of the text (dil.js)
 
 const TAM = 11; // section plane beyond the last wall: the whole house stands
 
@@ -18,7 +23,8 @@ const YUKSEK = 3.4, YOK = -0.2;                // the planes that build the hous
 const SABAH = 560;                             // minutes: the sun of the opening, 09:20
 
 export async function kur(r, main) {
-  const [ev, gok, plan] = await Promise.all([model('ev.glb'), isikHaritasi('ev-isik.webp'), planDokusu(r)]);
+  const [ev, gok, plan, adlar] = await Promise.all([model('ev.glb'), isikHaritasi('ev-isik.webp'), planDokusu(r, 'plan', THREE.RedFormat), planDokusu(r, 'ad', THREE.RGFormat)]);
+  const gec = { value: +(dil === 'en') }; // 0: the names are Turkish, 1: English
   const sahne = new THREE.Scene();
   // left of the section plane the house is built, right of it there is still only the drawing
   // each part of the house has one more plane of its own: walls and furniture rise from the sheet, the floor runs over it
@@ -44,11 +50,13 @@ export async function kur(r, main) {
   for (const o of duvarlar) { const d = new THREE.Mesh(o.geometry, dolgu); o.add(d); }
   const bina = new THREE.Group(); bina.position.set(5, 1.5, -4.5); ev.position.sub(bina.position); bina.add(ev); // origin in the middle of the house
   sahne.add(bina);
-  const cizim = new THREE.Mesh(new THREE.PlaneGeometry(23.25, 27.75), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { h: { value: plan }, arsa, renk: { value: new THREE.Color('#22406e').convertLinearToSRGB() } },
+  const cizim = new THREE.Mesh(new THREE.PlaneGeometry(23.25, 27.75), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { h: { value: plan }, ad: { value: adlar }, gec, arsa, renk: { value: new THREE.Color('#22406e').convertLinearToSRGB() } },
     vertexShader: 'varying vec2 u; varying vec3 y; varying vec2 e; void main() { u = uv; y = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); e = gl_Position.xw; }',
-    // darkness of the drawing becomes ink; pale room fills disappear; the lines around the house end before the text on the left
-    fragmentShader: `uniform sampler2D h; uniform vec3 renk; uniform float arsa; varying vec2 u; varying vec3 y; varying vec2 e; void main() {
-      float k = texture2D(h, u).r; vec2 d = abs(y.xz - vec2(5.0, -4.5)) - vec2(6.2, 5.7); gl_FragColor = vec4(renk, smoothstep(0.12, 0.6, k) * max(arsa * smoothstep(-0.5, -0.1, e.x / e.y), 1.0 - smoothstep(0.0, 0.3, max(d.x, d.y)))); }` }));
+    // darkness of the drawing becomes ink; pale room fills disappear; the lines around the house end before the text on the left.
+    // `q`: where the piece with the names lies on the sheet (`KES` in plan.mjs); the old names go along a soft edge before the new come
+    fragmentShader: `uniform sampler2D h, ad; uniform vec3 renk; uniform float arsa, gec; varying vec2 u; varying vec3 y; varying vec2 e; void main() {
+      vec2 q = (u * vec2(6864.0, 8192.0) - vec2(1792.0, 2816.0)) / vec2(3584.0, 2048.0), a = texture2D(ad, q).rg; float s = clamp((gec * 1.3 - q.x) / 0.3, 0.0, 1.0);
+      float k = max(texture2D(h, u).r, a.r * smoothstep(0.5, 0.0, s) + a.g * smoothstep(0.5, 1.0, s)); vec2 d = abs(y.xz - vec2(5.0, -4.5)) - vec2(6.2, 5.7); gl_FragColor = vec4(renk, smoothstep(0.12, 0.6, k) * max(arsa * smoothstep(-0.5, -0.1, e.x / e.y), 1.0 - smoothstep(0.0, 0.3, max(d.x, d.y)))); }` }));
   cizim.rotation.x = -Math.PI / 2; cizim.position.set(-6.375 + 23.25 / 2, -0.03, -19.375 + 27.75 / 2);
   const golge = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ color: '#4a3a2c', opacity: 0.42 }));
   golge.rotation.x = -Math.PI / 2; golge.position.set(5, -0.04, -4.5); golge.receiveShadow = true;
@@ -102,6 +110,20 @@ export async function kur(r, main) {
   const ayarla = (dk) => { secilen = dk; kol.value = dk; yazdir(); };
   kol.addEventListener('input', () => { secilen = kol.valueAsNumber; yazdir(); dispatchEvent(new CustomEvent('ciz', { detail: () => d })); });
   yazdir();
-  const d = { sahne, kamera, kadraj, kahraman: { nesne: bina, kutu: new THREE.Vector3(...bicim.kutu) }, yaklas, film, uclar: [0, ISIK], yak: () => ayarla(SABAH) };
+  // The room names go over to the other language with the light of the text, and back if the button is pressed again halfway.
+  let adim = 0;
+  const ciz = () => dispatchEvent(new CustomEvent('ciz', { detail: () => d }));
+  const cevirAd = (kod, hemen) => {
+    const son = +(kod === 'en'); cancelAnimationFrame(adim);
+    if (hemen || matchMedia('(prefers-reduced-motion: reduce)').matches) { gec.value = son; ciz(); return; }
+    let once = performance.now();
+    const git = (simdi) => {
+      const dt = Math.min(0.05, Math.max(0, simdi - once) / 1000); once = simdi;
+      gec.value = son ? Math.min(1, gec.value + dt / SURE) : Math.max(0, gec.value - dt / SURE); ciz();
+      if (gec.value !== son) adim = requestAnimationFrame(git);
+    };
+    adim = requestAnimationFrame(git);
+  };
+  const d = { sahne, kamera, kadraj, kahraman: { nesne: bina, kutu: new THREE.Vector3(...bicim.kutu) }, yaklas, film, uclar: [0, ISIK], yak: () => ayarla(SABAH), dil: cevirAd };
   return d;
 }

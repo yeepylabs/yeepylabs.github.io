@@ -1,6 +1,7 @@
 // StandBy+ "Gece": bedside table, lamp on, phone on the magnetic stand lighting the wood in front of it.
 import * as THREE from 'three';
 import { darKayma, isikHaritasi,KAHRAMAN, katman, model, perspektif, resim, studyo, telefon } from '../cekirdek.js';
+import { dil } from '../dil.js';
 import { ara } from '../gecis.js';
 import { kabinKur } from './kabin.js';
 import { yolKur } from './yol.js';
@@ -30,6 +31,8 @@ const SAHNE = [ACILIS,
   GECELEYIN,
   { ...GECELEYIN, sx: -0.47, dar: -0.36 }];
 const MASA = 2, YOLDA = 3, GECEDE = 4, SAATLER = ['dogum-0640', 'dogum-0645', 'dogum-0650', 'dogum-0655', 'dogum-0700'];
+// The screen pictures exist in Turkish (0) and in English (1); only those of the chosen language are loaded.
+const resimYolu = (ad, d) => `/assets/img/standby/${d ? 'en/' : ''}${ad}.webp`, SURE = 1.05; // seconds, as the light of the text (dil.js)
 const kar = (a, b, k) => a + (b - a) * k, kar3 = (a, b, k) => a.map((x, i) => kar(x, b[i], k));
 const sade = matchMedia('(prefers-reduced-motion: reduce)');
 const MEHTAP = new THREE.Color('#a3b6de').multiplyScalar(0.3);
@@ -38,8 +41,10 @@ const BATIS = new THREE.Color('#ff7a34'), kis = (x) => Math.min(1, Math.max(0, x
 
 export async function kur(r, main) {
   const adlar = [...new Set([...SAHNE.flatMap((s) => [s.ekran, s.gece]), ...SAATLER, 'cam-1300'])];
-  const [kabin, oda, lamba, ekran, gunluk, ...ekranlar] = await Promise.all([kabinKur(r), model('oda.glb'), ...['lamba', 'ekran', 'gun'].map((ad) => isikHaritasi(`oda-${ad}.webp`)), ...adlar.map((ad) => resim(`/assets/img/standby/${ad}.webp`))]);
-  const doku = Object.fromEntries(adlar.map((ad, i) => [ad, ekranlar[i]]));
+  const ilk = +(dil === 'en');
+  const [kabin, oda, lamba, ekran, gunluk, ...ekranlar] = await Promise.all([kabinKur(r), model('oda.glb'), ...['lamba', 'ekran', 'gun'].map((ad) => isikHaritasi(`oda-${ad}.webp`)), ...adlar.map((ad) => resim(resimYolu(ad, ilk)))]);
+  // of each picture: the texture of each language that is at hand, and `p`, the share of English on the screen
+  const resimler = Object.fromEntries(adlar.map((ad, i) => [ad, { [ilk]: ekranlar[i], p: ilk }]));
   const sahne = new THREE.Scene(); // the black behind it is the page
   const cevre = studyo(r, [
     [5, 4, -1.5, 1, -4, '#b98249', 0.8],
@@ -97,17 +102,26 @@ export async function kur(r, main) {
     };
   });
   sahne.add(oda);
-  const tel = telefon(doku['panel-2130'], cevre), { govde, cam, ekran: { material: goster } } = tel.userData;
+  const tel = telefon(resimler['panel-2130'][ilk], cevre), { govde, cam, ekran: { material: goster } } = tel.userData;
   yansiyan.push(govde.material, cam.material);
-  Object.assign(goster, doku); // kept on the material, so that they are uploaded and disposed of like the first picture
+  for (const ad of adlar) goster[`${ad}-${ilk}`] = resimler[ad][ilk]; // kept on the material, so that they are uploaded and disposed of like the first picture
   // The screen: an old and a new pair of pictures, each by day and by night. `pay`: share of day and night; `dogum`: how far the
   // sun has risen on the old and the new one; `cam`: the turn to the glass theme, `camli`: which of the two has it.
-  const yuzey = { uGun0: { value: null }, uGece0: { value: null }, uGun1: { value: null }, uGece1: { value: null }, uCamli: { value: doku['cam-1300'] },
+  // `YUVALAR`: the five pictures that can be on the screen at once, each in Turkish (`…T`) and English (`…E`), mixed by `uDil`.
+  const YUVALAR = ['uGun0', 'uGece0', 'uGun1', 'uGece1', 'uCamli'];
+  const yuzey = { ...Object.fromEntries(YUVALAR.flatMap((u) => [[u + 'T', { value: null }], [u + 'E', { value: null }]])), uDil: { value: new Float32Array(5) },
     uSil: { value: 1 }, uPay: { value: new THREE.Vector2(1, 0) }, uDogum: { value: new THREE.Vector2() }, uCamliMi: { value: new THREE.Vector2() }, uCam: { value: 0 } };
   goster.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, yuzey);
     s.fragmentShader = s.fragmentShader.replace('#include <map_pars_fragment>', `#include <map_pars_fragment>
-      uniform sampler2D uGun0, uGece0, uGun1, uGece1, uCamli; uniform float uSil, uCam; uniform vec2 uPay, uDogum, uCamliMi;
+      uniform sampler2D ${YUVALAR.flatMap((u) => [u + 'T', u + 'E']).join(', ')}; uniform float uSil, uCam, uDil[5]; uniform vec2 uPay, uDogum, uCamliMi;
+      // one picture on its way from Turkish to English or back, along a soft edge: the old words go before the new come
+      vec3 dilde(sampler2D tr, sampler2D en, float p) {
+        if (p <= 0.0) return texture2D(tr, vMapUv).rgb;
+        if (p >= 1.0) return texture2D(en, vMapUv).rgb;
+        float k = clamp((p * 1.3 - vMapUv.x) / 0.3, 0.0, 1.0);
+        return texture2D(tr, vMapUv).rgb * smoothstep(0.5, 0.0, k) + texture2D(en, vMapUv).rgb * smoothstep(0.5, 1.0, k);
+      }
       // the sunrise of the app (Wake.kt), in display colours as the app draws it: a round light that climbs from below the screen
       vec3 gunDogumu(vec3 c, float l) {
         vec2 p = vec2((vMapUv.x - 0.5) * ${(3164 / 1458).toFixed(5)}, 1.0 - vMapUv.y - (1.25 - 0.45 * l)); float d = length(p) / (${(3164 / 1458).toFixed(5)} * (0.55 + 0.75 * l));
@@ -116,14 +130,14 @@ export async function kur(r, main) {
         vec3 s = sRGBTransferOETF(vec4(c, 1.0)).rgb; // the light lies behind the digits, which are white on black: their brightness is their cover
         return sRGBTransferEOTF(vec4(s + k.rgb * k.a * l * (1.0 - max(s.r, max(s.g, s.b))), 1.0)).rgb;
       }
-      vec3 birEkran(sampler2D gun, sampler2D gece, float camli, float dogum) {
-        vec3 g = texture2D(gun, vMapUv).rgb; if (dogum > 0.0) g = gunDogumu(g, dogum);
-        g = mix(g, texture2D(uCamli, vMapUv).rgb, camli * smoothstep(0.0, 1.0, clamp((uCam * 1.5 - vMapUv.x) / 0.5, 0.0, 1.0)));
-        return g * uPay.x + texture2D(gece, vMapUv).rgb * uPay.y;
+      vec3 birEkran(vec3 g, vec3 gece, float camli, float dogum) {
+        if (dogum > 0.0) g = gunDogumu(g, dogum);
+        if (camli > 0.0) g = mix(g, dilde(uCamliT, uCamliE, uDil[4]), camli * smoothstep(0.0, 1.0, clamp((uCam * 1.5 - vMapUv.x) / 0.5, 0.0, 1.0)));
+        return g * uPay.x + gece * uPay.y;
       }`)
       .replace('#include <map_fragment>', `float kenar = clamp((uSil * 1.3 - vMapUv.x) / 0.3, 0.0, 1.0); // the old one goes dark before the new one comes, so they never lie on each other
-        vec3 yeni = birEkran(uGun1, uGece1, uCamliMi.y, uDogum.y);
-        diffuseColor.rgb *= uSil >= 1.0 ? yeni : birEkran(uGun0, uGece0, uCamliMi.x, uDogum.x) * smoothstep(0.5, 0.0, kenar) + yeni * smoothstep(0.5, 1.0, kenar);`);
+        vec3 yeni = birEkran(dilde(uGun1T, uGun1E, uDil[2]), dilde(uGece1T, uGece1E, uDil[3]), uCamliMi.y, uDogum.y);
+        diffuseColor.rgb *= uSil >= 1.0 ? yeni : birEkran(dilde(uGun0T, uGun0E, uDil[0]), dilde(uGece0T, uGece0E, uDil[1]), uCamliMi.x, uDogum.x) * smoothstep(0.5, 0.0, kenar) + yeni * smoothstep(0.5, 1.0, kenar);`);
   };
   sahne.add(katman(tel, KAHRAMAN));
   const kamera = new THREE.PerspectiveCamera(30, 1, 0.01, 700);
@@ -183,8 +197,9 @@ export async function kur(r, main) {
     // four studios for the metal; where two of them are equally strong they are dark, so nobody sees them change places
     const [ilk, iki] = [[cevre, l * film], [gunCevre, yer.gun.r * yer.oda], [geceCevre, kirmizi * yer.oda], [kabin.cevre, 0.8 * yer.kabin]].sort((x, y) => y[1] - x[1]);
     for (const m of yansiyan) { m.envMap = ilk[0]; m.envMapIntensity = ilk[1] - iki[1]; }
-    const { eski, yeni, dogum } = yer, resmi = (s, d) => doku[d > 0 || s === SAHNE[1] ? SAATLER[Math.floor(d * 4 + 1e-6)] : s.ekran];
-    yuzey.uGun0.value = resmi(eski, dogum[0]); yuzey.uGece0.value = doku[eski.gece]; yuzey.uGun1.value = resmi(yeni, dogum[1]); yuzey.uGece1.value = doku[yeni.gece];
+    const { eski, yeni, dogum } = yer, resmi = (s, d) => (d > 0 || s === SAHNE[1] ? SAATLER[Math.floor(d * 4 + 1e-6)] : s.ekran);
+    ekranda = [resmi(eski, dogum[0]), eski.gece, resmi(yeni, dogum[1]), yeni.gece, 'cam-1300'];
+    ekranda.forEach((ad, i) => { const x = resimler[ad]; yuzey[YUVALAR[i] + 'T'].value = x[0] ?? x[1]; yuzey[YUVALAR[i] + 'E'].value = x[1] ?? x[0]; yuzey.uDil.value[i] = x.p; });
     yuzey.uSil.value = yer.sil; yuzey.uDogum.value.set(...dogum); yuzey.uCamliMi.value.set(eski === SAHNE[MASA] ? 1 : 0, yeni === SAHNE[MASA] ? 1 : 0); yuzey.uCam.value = saydam;
     yuzey.uPay.value.set(gun * yer.uyanik, kirmizi * yer.uyanik); goster.color.setScalar(guc);
     const isi = (s, d, n) => s.isi[n] * (s === SAHNE[1] ? d : 1);
@@ -192,6 +207,35 @@ export async function kur(r, main) {
     oda.visible = yer.oda > 0.002; yol.nesne.visible = yer.yol > 0.002; yol.u.guc.value = yer.yol; kabin.ayarla(yer.kabin, yer.uyanik * guc);
   };
   const ciz = () => dispatchEvent(new CustomEvent('ciz', { detail: () => d })); // `gezinme.js` draws, unless a move is drawing already
+  // Another language: the pictures on the screen are fetched first and go over along a soft edge, the others follow one by
+  // one, and of each the old one is thrown away. A layer of its own, independent of the film; pressed again, it turns back.
+  let hedef = ilk, istek = 0, akan = 0, ekranda = ['panel-2130'];
+  const birak = (ad) => {
+    const x = resimler[ad], eski = 1 - hedef; x.p = hedef; if (!x[eski]) return;
+    x[eski].dispose(); delete x[eski]; delete goster[`${ad}-${eski}`]; if (ad === 'panel-2130') goster.map = x[hedef];
+  };
+  const akit = () => {
+    if (akan) return; let once = performance.now();
+    akan = requestAnimationFrame(function git(simdi) {
+      const dt = Math.min(0.05, Math.max(0, simdi - once) / 1000); once = simdi; let surer = false;
+      for (const ad of adlar) {
+        const x = resimler[ad]; if (!x[hedef] || x.p === hedef) continue; // not here yet, or done
+        x.p = hedef ? Math.min(1, x.p + dt / SURE) : Math.max(0, x.p - dt / SURE);
+        if (x.p === hedef) birak(ad); else surer = true;
+      }
+      ciz(); akan = surer ? requestAnimationFrame(git) : 0;
+    });
+  };
+  const cevirResim = async (kod, hemen) => {
+    const son = +(kod === 'en'); if (son === hedef) return;
+    hedef = son; const no = ++istek, anda = hemen || sade.matches, ilkler = [...new Set(ekranda)];
+    for (const grup of [ilkler, ...adlar.filter((ad) => !ilkler.includes(ad)).map((ad) => [ad])]) {
+      const gelen = await Promise.all(grup.map(async (ad) => (resimler[ad][son] ? null : [ad, await resim(resimYolu(ad, son))])));
+      for (const [ad, t] of gelen.filter(Boolean)) if (no === istek) resimler[ad][son] = goster[`${ad}-${son}`] = t; else t.dispose();
+      if (no !== istek) return;
+      if (anda) { grup.forEach(birak); ciz(); } else akit();
+    }
+  };
   // At 13:00 the page turns to the glass theme once, a moment after the film has come to rest there. On the way out it stays
   // as it is, also halfway: the whole screen changes then. It starts anew when the film has been somewhere else.
   let saydam = 0, bekleyen = 0;
@@ -239,7 +283,7 @@ export async function kur(r, main) {
   };
   main.addEventListener('click', (e) => { if (e.target.closest('.lamba') || uzerinde(e)) cevirLamba(); });
   main.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') main.style.cursor = uzerinde(e) ? 'pointer' : ''; });
-  const d = { sahne, kamera, kadraj, kahraman: { nesne: tel, kutu: new THREE.Vector3(...bicim.kutu) }, yaklas, film, yak, uclar: [0, GECEDE], atik: [cevre, geceCevre, gunCevre, ekran, gunluk, ...kabin.atik] };
+  const d = { sahne, kamera, kadraj, kahraman: { nesne: tel, kutu: new THREE.Vector3(...bicim.kutu) }, yaklas, film, yak, dil: cevirResim, uclar: [0, GECEDE], atik: [cevre, geceCevre, gunCevre, ekran, gunluk, ...kabin.atik] };
   if (new URLSearchParams(location.search).get('lamba') === '0') { secim[0] = hal.lamba = hal.ekran = 0; isle(0); } // ?lamba=0 opens the page in the dark, for checking
   return d;
 }
