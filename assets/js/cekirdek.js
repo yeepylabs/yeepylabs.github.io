@@ -32,11 +32,41 @@ export const nefesteBekle = (f) => { mesgul = f; };
 /** Lets a frame through between two pieces of heavy work: a transition may be playing while a world is built. */
 export const nefes = () => new Promise((ok) => { let n = 0; const f = () => requestAnimationFrame(() => (mesgul() && n++ < 300 ? f() : setTimeout(ok))); f(); });
 
-/** Decoded away from the main thread; a bitmap cannot be flipped later, so `ters` does it here. */
-async function doku(yol, ters) {
-  const t = new THREE.Texture(await createImageBitmap(await (await fetch(yol)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none', ...(ters && { imageOrientation: 'flipY' }) }));
-  t.flipY = false; t.needsUpdate = true;
-  return t;
+let cizici = null, acici = null, sayac = 0; const beklenen = new Map(), seritler = []; // the renderer; the worker; its open jobs; strips on their way to the card
+
+/** Hands strips to the graphics card, a few milliseconds per frame. */
+function bosalt() {
+  const son = performance.now() + 4;
+  while (seritler.length && performance.now() < son) seritler.shift()();
+  if (seritler.length) requestAnimationFrame(bosalt);
+}
+
+/**
+ * A picture as a texture that already lies on the graphics card; `ayar`: its properties, `ters`: flipped. It is opened in a
+ * worker and arrives in strips (`acici.js`): a transition may be playing meanwhile.
+ */
+export function doku(yol, ters, ayar) {
+  if (!acici) {
+    acici = new Worker('/assets/js/acici.js');
+    acici.onmessage = ({ data }) => beklenen.get(data.no)?.(data);
+    acici.onerror = () => { for (const f of [...beklenen.values()]) f({ hata: 'acici.js' }); acici = null; };
+  }
+  return new Promise((tamam, olmadi) => {
+    const no = sayac++; let t;
+    beklenen.set(no, ({ w, h, y, parca, son, hata }) => {
+      if (hata || son) beklenen.delete(no);
+      if (hata) { olmadi(new Error(`${yol}: ${hata}`)); return; }
+      seritler.push(w ? () => {
+        t = Object.assign(new THREE.Texture({ width: w, height: h }), { flipY: false, ...ayar, needsUpdate: true });
+        t.source.dataReady = false; cizici.initTexture(t); // only takes the space
+      } : () => {
+        t.generateMipmaps = son; cizici.copyTextureToTexture(new THREE.Texture(parca), t, null, new THREE.Vector2(0, y)); parca.close();
+        if (son) tamam(t);
+      });
+      if (seritler.length === 1) requestAnimationFrame(bosalt);
+    });
+    acici.postMessage({ no, yol, ters });
+  });
 }
 
 /** Sends the textures of a scene to the graphics card, a few milliseconds per frame: a transition may be playing meanwhile. */
@@ -52,17 +82,9 @@ export async function dokulariYukle(r, sahne) {
 export const model = async (ad) => (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/assets/3d/' + ad)).scene;
 
 /** Baked light map: second UV set, not flipped. */
-export async function isikHaritasi(ad) {
-  const t = await doku('/assets/3d/' + ad);
-  t.channel = 1; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  return t;
-}
+export const isikHaritasi = (ad) => doku('/assets/3d/' + ad, false, { channel: 1, colorSpace: THREE.SRGBColorSpace, anisotropy: 8 });
 
-export async function resim(yol) {
-  const t = await doku(yol, true);
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
-  return t;
-}
+export const resim = (yol) => doku(yol, true, { colorSpace: THREE.SRGBColorSpace, anisotropy: 16 });
 
 let suzgec = null, kalip = null; // shared, never disposed: their shaders would be built again for every world, which blocks
 
@@ -123,7 +145,7 @@ export function motor() {
   r.autoClear = false; r.setClearColor(0, 0); r.localClippingEnabled = true; // the first clear is opaque black unless told otherwise
   r.debug.checkShaderErrors = false; // asking for the log waits for the whole driver; a broken shader still shows up in the console
   r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
-  return r;
+  return cizici = r;
 }
 
 /** Render layers: the room, the object that changes hands between worlds, and what is drawn over that object. */
@@ -169,7 +191,7 @@ export function dunyaSil(d) {
   const at = (t) => (t?.userData?.hedef ?? t)?.dispose();
   const doku = (o) => { for (const v of Object.values(o)) if (v?.isTexture) at(v); };
   d.sahne.traverse((o) => {
-    o.geometry?.dispose(); if (o.isInstancedMesh || o.isLight) o.dispose();
+    o.geometry?.dispose(); o.customDepthMaterial?.dispose(); if (o.isInstancedMesh || o.isLight) o.dispose();
     for (const m of [o.material].flat()) if (m) { doku(m); if (m.uniforms) doku(Object.values(m.uniforms).map((u) => u.value)); m.dispose(); }
   });
   at(d.sahne.environment); (d.atik ?? []).forEach(at); d.parilti?.forEach(([, , m]) => m.dispose());

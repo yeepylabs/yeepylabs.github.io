@@ -1,7 +1,7 @@
 // Links, history and loading. Every page works on its own; with this file the change from one to the next is one continuous move.
 import * as THREE from 'three';
 import { DOKUNMATIK, dokulariYukle, dunyaKur, dunyaSil, hizla, motor, nefes, nefesteBekle, netlestir, olcKare, parla } from './cekirdek.js';
-import { BEKLE, ciz, dur, isikGecir, temizle, yazi } from './gecis.js';
+import { BEKLE, ciz, dur, isikGecir, maskeDerle, temizle, yazi } from './gecis.js';
 import { cevir, degistir, dil, dondur, hazirla, isit } from './dil.js';
 import * as film from './film.js';
 import * as harita from './harita.js';
@@ -137,11 +137,31 @@ const durgun = () => !gecis && !film.oynuyor();
 if (DOKUNMATIK) nefesteBekle(film.degisiyor);
 const yenile = () => { if (simdi.haller.length) film.yenile(); else dur(r, simdi.dunya); };
 
-/** Shaders are built without blocking, also those for the reflection of the studio strip. */
+const golgeHedefi = new THREE.WebGLRenderTarget(1, 1); // stands for the shadow map: shaders depend on where they draw
+
+/**
+ * Shaders are built without blocking, a few per frame, also those for the reflection of the studio strip and for the shadow
+ * map, which three.js would only ask for (and wait for) at the first drawing. Then each is used for the first time.
+ */
 async function derle(d) {
-  r.toneMapping = d.ton; const isler = [r.compileAsync(d.sahne, d.kamera)];
-  if (d.parilti) { parla(d, new THREE.Quaternion()); isler.push(r.compileAsync(d.sahne, d.kamera)); parla(d, null); }
-  await Promise.all(isler); await dokulariYukle(r, d.sahne);
+  maskeDerle(r); const isler = [], golge = new Map(); let son = performance.now() + 4;
+  const ara = async () => { if (performance.now() > son) { await nefes(); son = performance.now() + 4; } };
+  d.sahne.traverse((o) => {
+    if (!o.material) return; const m = o.material; isler.push([o, m, null]);
+    if (!o.castShadow) return;
+    if (!golge.has(m)) golge.set(m, new THREE.MeshDepthMaterial({ side: [THREE.BackSide, THREE.FrontSide, THREE.DoubleSide][m.side], map: m.map, alphaTest: m.alphaTest, clippingPlanes: m.clippingPlanes, clipShadows: m.clipShadows }));
+    o.customDepthMaterial = golge.get(m); isler.push([o, golge.get(m), golgeHedefi]);
+  });
+  d.parilti?.forEach(([o, , m]) => isler.push([o, m, null]));
+  for (const [o, m, hedef] of isler) {
+    const asil = o.material; o.material = m; r.toneMapping = d.ton; r.setRenderTarget(hedef);
+    r.compile({ traverse: (f) => f(o), traverseVisible() {} }, d.kamera, d.sahne); // this object without its children
+    r.setRenderTarget(null); o.material = asil; await ara();
+  }
+  const hepsi = r.info.programs;
+  while (!hepsi.every((p) => p.isReady())) await new Promise((ok) => setTimeout(ok, 10));
+  for (let i = 0; i < hepsi.length; i++) { hepsi[i].getUniforms(); await ara(); }
+  await dokulariYukle(r, d.sahne);
 }
 
 /** Loads ahead of time and draws one hidden pixel, so that buffers and textures are already on the graphics card. */
@@ -152,11 +172,11 @@ async function onden(yol) {
   // a few frames of the move itself (without the pages), so the mask and the tool are ready too
   const [a, b] = [bu, s].map(({ bicim, dunya }) => ({ bicim, dunya }));
   const isler = [() => dur(r, s.dunya), ...[0.1, 0.25, 0.5, 0.8, 0.9].map((t) => () => ciz(r, a, b, t))];
-  // on a phone one per frame, each followed by the picture of the page: the canvas keeps nothing from one frame to the next
-  for (const [i, is] of isler.entries()) {
-    if (DOKUNMATIK) { await nefes(); if (gecis || film.oynuyor() || film.dokunuluyor() || sayfalar.get(yol) !== s || !s.dunya || kat(simdi).dunya !== a.dunya) { s.isindi = false; return; } }
+  // one per frame, each followed by the picture of the page: the canvas keeps nothing from one frame to the next
+  for (const is of isler) {
+    await nefes(); if (gecis || film.oynuyor() || film.dokunuluyor() || sayfalar.get(yol) !== s || !s.dunya || kat(simdi).dunya !== a.dunya) { s.isindi = false; return; }
     r.setScissorTest(true); r.setScissor(0, 0, 1, 1); is(); r.setScissorTest(false);
-    if (DOKUNMATIK || i === isler.length - 1) yenile();
+    yenile();
   }
   // the browser needs up to 70 ms for the first gradient of its kind: let it paint two pixels of the page background now
   const arka = s.main.querySelector('.arka'), iz = arka.parentNode.cloneNode(); iz.append(arka.cloneNode()); iz.setAttribute('aria-hidden', 'true');

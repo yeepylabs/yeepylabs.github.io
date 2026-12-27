@@ -1,30 +1,12 @@
 // RoboMimar "Gün": the furnished house stands on the sheet that carries its own plan, in low morning sun.
 import * as THREE from 'three';
-import { darKayma, DOKUNMATIK,isikHaritasi, model, perspektif } from '../cekirdek.js';
+import { darKayma, doku, DOKUNMATIK, isikHaritasi, model, perspektif } from '../cekirdek.js';
 import { ara } from '../gecis.js';
 
 const KESIT = 6.2;                             // section plane of the opening, x in metres
 
-/**
- * The real plan as ink on paper (`kaynak/plan.mjs` draws it from plan.svg). It is 56 megapixels, so it goes to the graphics
- * card strip by strip, one per frame: a transition may be playing meanwhile.
- */
-async function planDokusu(r) {
-  const b = await createImageBitmap(await (await fetch(`/assets/img/robomimar/plan${DOKUNMATIK ? '-m' : ''}.webp`)).blob(), { imageOrientation: 'flipY', colorSpaceConversion: 'none' });
-  const t = new THREE.DataTexture(null, b.width, b.height, THREE.RedFormat), BOY = 512;
-  Object.assign(t, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: r.capabilities.getMaxAnisotropy(), needsUpdate: true });
-  t.source.dataReady = false; r.initTexture(t); // only takes the space
-  for (let y = 0; y < b.height; y += BOY) {
-    const boy = Math.min(BOY, b.height - y); t.generateMipmaps = y + boy === b.height;
-    // each strip is cut out first: uploading a region of the whole bitmap processes all of it at once on the first strip
-    const parca = await createImageBitmap(b, 0, y, b.width, boy, { colorSpaceConversion: 'none' });
-    r.copyTextureToTexture(new THREE.Texture(parca), t, null, new THREE.Vector2(0, y));
-    parca.close();
-    await new Promise((ok) => requestAnimationFrame(ok));
-  }
-  b.close();
-  return t;
-}
+/** The real plan as ink on paper (`kaynak/plan.mjs` draws it from plan.svg), 56 megapixels. */
+const planDokusu = (r) => doku(`/assets/img/robomimar/plan${DOKUNMATIK ? '-m' : ''}.webp`, true, { format: THREE.RedFormat, anisotropy: r.capabilities.getMaxAnisotropy() });
 
 const TAM = 11; // section plane beyond the last wall: the whole house stands
 

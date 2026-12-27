@@ -1,6 +1,6 @@
 // Stok+ "Depo": isometric racks in the app's layout; the phone reads a real label and shows it live.
 import * as THREE from 'three';
-import { darKayma, dokulariYukle,isikHaritasi, KAHRAMAN, katman, model, studyo, telefon, USTLUK } from '../cekirdek.js';
+import { darKayma, dokulariYukle, isikHaritasi, KAHRAMAN, katman, model, nefes, studyo, telefon, USTLUK } from '../cekirdek.js';
 import { dil } from '../dil.js';
 import { ara } from '../gecis.js';
 
@@ -108,14 +108,14 @@ export async function kur(r, main) {
     }
   });
   const tabelalar = Object.keys(RAF).map(tabela); sahne.add(depo, ...tabelalar);
-  const etiketler = etiketBul(depo, HEDEF), et = etiketler[0]; document.documentElement.dataset.etiket = et.no;
+  await nefes(); const etiketler = etiketBul(depo, HEDEF), et = etiketler[0]; document.documentElement.dataset.etiket = et.no;
   const koli = koliAyir(depo, et); sahne.add(katman(koli.grup, KAHRAMAN));
 
   const goz = new THREE.PerspectiveCamera(20, 3164 / 1458, 0.05, 30); // what the phone sees, turned to portrait
   goz.position.set(et.m.x, et.m.y, et.m.z + et.w * 3); goz.up.set(-1, 0, 0); goz.lookAt(et.m);
   const hedef = new THREE.WebGLRenderTarget(2048, 944, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, type: THREE.HalfFloatType, anisotropy: 16 });
 
-  const tel = telefon(hedef.texture, cevre), B = 15, dik = new THREE.Group();
+  await nefes(); const tel = telefon(hedef.texture, cevre), B = 15, dik = new THREE.Group();
   tel.rotation.z = Math.PI / 2; dik.add(tel); dik.scale.setScalar(B);
   dik.position.set(et.m.x + 1.7, et.m.y - 0.1, 2.3); dik.rotation.set(-0.12, -0.38, 0, 'YXZ');
   const { ekran } = tel.userData; ekran.material.toneMapped = true; ekran.material.color.setScalar(1.25);
@@ -134,7 +134,7 @@ export async function kur(r, main) {
   const iz = new THREE.Mesh(new THREE.PlaneGeometry(et.w * 1.24, 0.013), new THREE.MeshBasicMaterial({ color: KEHRIBAR, transparent: true, toneMapped: false })); iz.position.copy(s);
   sahne.add(dik, katman(isin, USTLUK), katman(iz, USTLUK));
 
-  goz.layers.enableAll(); r.setRenderTarget(hedef); const derlendi = r.compileAsync(sahne, goz); r.setRenderTarget(null);
+  await nefes(); goz.layers.enableAll(); r.setRenderTarget(hedef); const derlendi = r.compileAsync(sahne, goz); r.setRenderTarget(null);
   await derlendi; await dokulariYukle(r, sahne);
   dik.visible = isin.visible = iz.visible = false;
   r.setClearColor('#dfe3e0', 1); r.setRenderTarget(hedef); r.clear(); r.render(sahne, goz); r.setRenderTarget(null); r.setClearColor(0, 0);

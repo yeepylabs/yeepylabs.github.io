@@ -30,14 +30,14 @@ const bas = (r, m) => { ekran.material = m; r.render(ekran, duz); };
 
 /** Lets the page behind the canvas show through as the room goes dark. */
 const sondur = new THREE.ShaderMaterial({ vertexShader: TAM, fragmentShader: 'uniform float k; void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, k); }', uniforms: { k: { value: 0 } },
-  transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+  transparent: true, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
 
 /**
  * Puts the two finished pictures together along a very wide soft edge. They are copies of what the canvas itself has drawn, so
  * colours and smooth edges stay those of the resting page. The page colour of `alt` is part of its picture: the real page
  * behind the canvas is already the one of `ust`.
  */
-const birlestir = new THREE.ShaderMaterial({ vertexShader: TAM, depthTest: false, depthWrite: false, blending: THREE.NoBlending,
+const birlestir = new THREE.ShaderMaterial({ vertexShader: TAM, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending,
   uniforms: { a: { value: null }, b: { value: null }, boy: { value: new THREE.Vector2() }, yon: { value: new THREE.Vector2() }, egim: { value: new THREE.Vector2() }, orta: { value: 0.55 }, s: { value: 0 }, fon: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] } },
   fragmentShader: `uniform sampler2D a, b; uniform vec2 boy, yon, egim; uniform float s, orta; uniform vec3 fon[3];
     void main() {
@@ -52,6 +52,9 @@ const birlestir = new THREE.ShaderMaterial({ vertexShader: TAM, depthTest: false
       float tane = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5; // hides steps in the dark
       gl_FragColor = vec4(clamp(c.rgb + tane / 255.0, 0.0, 1.0), c.a);
     }` });
+/** Asks for the shaders of the two, which the first move would wait for. One for all worlds: they are not tone mapped. */
+export const maskeDerle = (r) => { for (const m of [sondur, birlestir]) { ekran.material = m; r.compile(ekran, duz); } };
+
 const kopya = [null, null];
 function kopyala(r, i) {
   const { width, height } = r.domElement;
