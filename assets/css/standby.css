@@ -17,7 +17,7 @@ html:has(> body > main[data-dunya=standby]) { background: #000; }
   .lamba[aria-checked=false]::after { translate: -1.125rem 0; background: currentcolor; }
   .lamba:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 4px; }
   @media (prefers-reduced-motion: reduce) { &, .lamba::before, .lamba::after { transition: none; } }
-  .yazi { inset: auto var(--bosluk) 6.25rem; display: flex; justify-content: space-between; align-items: flex-end; gap: 3rem; }
+  .yazi { inset: auto calc(var(--bosluk) + var(--harita, 0px)) 6.25rem var(--bosluk);display: flex; justify-content: space-between; align-items: flex-end; gap: 3rem; }
   :is(h1, h2) { font-size: clamp(4rem, 11vw, 12rem); font-weight: 200; line-height: 0.82; letter-spacing: -0.05em; }
   .yazi.hal h2 { font-size: clamp(2.75rem, 5.6vw, 6.25rem); font-weight: 300; line-height: 0.95; letter-spacing: -0.04em; } /* the scenes of the film */
   .yazi.hal .yan p:last-child { margin-bottom: 0; }
@@ -30,7 +30,7 @@ html:has(> body > main[data-dunya=standby]) { background: #000; }
   @media (prefers-reduced-motion: no-preference) { .ust > * { transition: color 0.3s; } }
   @media (max-width: 760px), (max-aspect-ratio: 1/1) { .yazi { flex-direction: column; align-items: flex-start; gap: 1.5rem; } .yan { width: auto; } }
 
-  .yazi.bilgi { inset: 4.5rem var(--bosluk) 5.25rem auto; flex-direction: column; justify-content: center; align-items: stretch; gap: 1.25rem; }
+  .yazi.bilgi { inset: 4.5rem calc(var(--bosluk) + var(--harita, 0px)) 5.25rem auto;flex-direction: column; justify-content: center; align-items: stretch; gap: 1.25rem; }
   .bilgi tbody th { font-weight: 400; white-space: normal; }
   .bilgi :is(th, td):not(:first-child) { width: 6.5rem; }
   .bilgi :is(th, td):last-child { width: 5rem; }

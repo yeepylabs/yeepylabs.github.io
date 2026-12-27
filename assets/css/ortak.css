@@ -26,9 +26,21 @@ a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-r
 /* The states of a film: whole pages on the home page, blocks of text inside .on on a product page. Only those with .acik are seen. */
 .hal { color: var(--yazi); }
 .hal:not(.acik) { visibility: hidden; }
-.konum { position: fixed; z-index: 3; right: 0.375rem; top: 50svh; width: 3px; height: 7rem; margin-top: -3.5rem; border-radius: 2px; background: #80808040; opacity: 0; transition: opacity 0.5s; pointer-events: none; }
-.konum.acik { opacity: 1; }
-.konum i { display: block; height: calc(100% / var(--n, 1)); border-radius: 2px; background: #909090; }
+/* The map (harita.js): one row per place. The mark is the length of a row's line, so it moves as the film does; the margin
+   keeps the names still meanwhile. The colours are those of the page on screen (data-dunya). */
+.harita { --yazi: #ece8e0; --zemin: #060607; position: fixed; z-index: 3; right: 0.375rem; top: 50svh; translate: 0 -50%; display: grid; justify-items: end; padding: 0.5rem 0.5rem 0.5rem 0.625rem; border-radius: 0.625rem; background: color-mix(in srgb, var(--zemin) 72%, transparent); color: var(--yazi); font: 500 0.8125rem/1.25 var(--metin); touch-action: none; user-select: none; -webkit-user-select: none; transition: color 0.4s, background-color 0.4s; }
+.harita div { display: grid; justify-items: end; }
+.harita a { display: flex; align-items: center; justify-content: flex-end; min-height: 1.625rem; opacity: calc(0.62 + 0.38 * var(--o, 0)); }
+.harita a:hover, .harita a.ustunde { opacity: 1; }
+.harita a::after { content: '' / ''; width: calc(0.5rem + 0.875rem * var(--o, 0)); margin-left: calc(0.5rem + 0.875rem * (1 - var(--o, 0))); height: 2px; border-radius: 1px; background: currentcolor; }
+.harita span { white-space: nowrap; }
+.harita .durak { font-weight: 400; font-size: 0.75rem; min-height: 1.375rem; }
+.harita .duraklari { grid-template-rows: 0fr; transition: grid-template-rows 0.6s; }
+.harita .duraklari > div { grid-auto-rows: max-content; min-height: 0; overflow: hidden; visibility: hidden; transition: visibility 0.6s; }
+.harita .grup.acik .duraklari { grid-template-rows: 1fr; }
+.harita .grup.acik .duraklari > div { visibility: visible; }
+/* room for the names beside the text on the right */
+@media (min-width: 761px) and (min-aspect-ratio: 1001/1000) { :root { --harita: calc(7rem - var(--bosluk)); } }
 .ust, .yazi { position: absolute; }
 .ust { inset: 0 0 auto; display: flex; justify-content: space-between; align-items: baseline; gap: 2rem; padding: 1.75rem var(--bosluk); font-size: 1rem; }
 .ust-ad { font-size: 1.1875rem; font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
@@ -65,7 +77,7 @@ a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-r
 .bilgi :is(th, td):last-child { padding-right: 0; }
 .bilgi thead th { padding-top: 0; font-weight: 600; }
 .bilgi tbody th { font-weight: 500; white-space: nowrap; }
-.yazi.bilgi { inset: 4.5rem var(--bosluk) 5.25rem auto; width: min(33rem, 45vw); display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 1.25rem; font-size: 1rem; line-height: 1.45; }
+.yazi.bilgi { inset: 4.5rem calc(var(--bosluk) + var(--harita, 0px)) 5.25rem auto; width: min(33rem, max(28.5rem, 45vw - var(--harita, 0px))); display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 1.25rem; font-size: 1rem; line-height: 1.45; }
 .kare .yazi.hal.bilgi h2 { margin: 0; font-size: 1.75rem; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; }
 .bilgi p { text-wrap: pretty; }
 .gizlilik { text-decoration: underline; text-underline-offset: 0.2em; white-space: nowrap; }
@@ -82,4 +94,11 @@ a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-r
   .ust nav { display: none; }
   .dil { margin-left: auto; }
   .duraklar a { font-size: 0.875rem; }
+  /* only the lines; the names open with a tap or a drag */
+  .harita { right: 0; padding-right: 0.25rem; }
+  .harita a { min-height: 1.375rem; }
+  .harita span { max-width: 0; overflow: hidden; opacity: 0; transition: max-width 0.3s, opacity 0.3s; }
+  .harita a::after { width: calc(0.25rem + 0.5rem * var(--o, 0)); margin-left: calc(0.25rem + 0.5rem * (1 - var(--o, 0))); }
+  .harita:not(.acik, .tutuldu, :focus-within) { background: transparent; }
+  .harita:is(.acik, .tutuldu, :focus-within) { background: var(--zemin); span { max-width: 8rem; opacity: 1; } }
 }

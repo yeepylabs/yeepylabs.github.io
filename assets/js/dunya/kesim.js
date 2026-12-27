@@ -40,19 +40,21 @@ export function kesimKur(r, yol, s) {
   const [x0, y0, taban, x1, y1] = yol.kutuk, nx = Math.round((x1 - x0) / H) + 1, ny = Math.round((y1 - y0) / H) + 1;
   const tur = r.extensions.has('EXT_color_buffer_float') ? THREE.FloatType : THREE.HalfFloatType;
   const harita = () => new THREE.WebGLRenderTarget(nx, ny, { type: tur, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
-  const yuzey = harita(), kenar = harita();    // height, slope of the tool marks, when it was cut; distance to the nearest tool edge (+ 9) and its direction
-  const an = { uT: { value: new THREE.Vector2() }, uDuz: { value: -1e3 }, uCok: { value: 0 } }; // time left and right of the plane x = uDuz
+  // Two cuts are kept, one for either side of the plane of light, so nothing has to be cut while it runs through the stock.
+  // `T`: the time a cut shows; `yuzey`: height, slope of the tool marks, when it was cut; `kenar`: distance to the nearest tool edge (+ 9) and its direction
+  const haritalar = [0, 1].map(() => ({ yuzey: harita(), kenar: harita(), T: Infinity }));
+  const an = { uSimdi: { value: 0 }, uOnce: { value: 0 } }; // the time to cut up to, and the time up to which the map is cut already
   const hamle = hamleler(yol, s, (a, b) => !b[3] && Math.min(a[2], b[2]) < 0), sahne = new THREE.Scene(), kam = new THREE.Camera();
   const boya = (govde) => new THREE.ShaderMaterial({ uniforms: an, blending: THREE.NoBlending, depthFunc: THREE.LessEqualDepth, side: THREE.DoubleSide, // of two equal heights the later one stays
-    vertexShader: `attribute vec3 sa, sb; attribute vec4 sp; attribute float sl; uniform float uCok; flat varying vec3 a, b; flat varying vec4 o; flat varying float once;
+    vertexShader: `attribute vec3 sa, sb; attribute vec4 sp; attribute float sl; uniform float uSimdi, uOnce; flat varying vec3 a, b; flat varying vec4 o; flat varying float once;
       void main() {
         a = sa; b = sb; o = sp; once = sl; vec2 d = vec2(sp.x + ${(1.5 * H).toFixed(3)}), m = mix(min(sa.xy, sb.xy) - d, max(sa.xy, sb.xy) + d, position.xy * 0.5 + 0.5);
-        gl_Position = sp.y >= uCok ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(((m - vec2(${x0.toFixed(3)}, ${y0.toFixed(3)})) / ${H.toFixed(3)} + 0.5) / vec2(${nx}.0, ${ny}.0) * 2.0 - 1.0, 0.0, 1.0);
+        gl_Position = sp.y >= uSimdi || sp.z <= uOnce ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(((m - vec2(${x0.toFixed(3)}, ${y0.toFixed(3)})) / ${H.toFixed(3)} + 0.5) / vec2(${nx}.0, ${ny}.0) * 2.0 - 1.0, 0.0, 1.0);
       }`,
-    fragmentShader: `uniform vec2 uT; uniform float uDuz; flat varying vec3 a, b; flat varying vec4 o; flat varying float once;
+    fragmentShader: `uniform float uSimdi; flat varying vec3 a, b; flat varying vec4 o; flat varying float once;
       void main() {
         vec2 m = vec2(${x0.toFixed(3)}, ${y0.toFixed(3)}) + (gl_FragCoord.xy - 0.5) * ${H.toFixed(3)};
-        float k = clamp(((m.x < uDuz ? uT.x : uT.y) - o.y) / max(o.z - o.y, 1e-5), 0.0, 1.0); if (k <= 0.0) discard;
+        float k = clamp((uSimdi - o.y) / max(o.z - o.y, 1e-5), 0.0, 1.0); if (k <= 0.0) discard;
         vec3 c = mix(a, b, k); vec2 yol = c.xy - a.xy, p = m - a.xy; float L = length(yol), R = o.x; vec2 t = L > 1e-5 ? yol / L : vec2(1.0, 0.0);
         float u = dot(p, t), v = p.y * t.x - p.x * t.y, q = clamp(u, 0.0, L); vec2 e = q * t - p; float d = length(e), z = L > 1e-5 ? mix(a.z, c.z, q / L) : c.z;
         ${govde}
@@ -60,18 +62,29 @@ export function kesimKur(r, yol, s) {
   const yuzeyBoya = boya(`if (d >= R) discard;
         // the trailing edge leaves the last arc on the floor: its centre is ahead by sqrt(R² - v²)
         float w = sqrt(max(R * R - v * v, 0.02)), g = clamp(-v / w, -3.0, 3.0), K = o.w > 0.5 ? 5.712 : 8.976, i = -(o.w > 0.5 ? 0.0011 : 0.0013) * K * sin(K * (once + min(u + w, L)));
-        gl_FragColor = vec4(z, i * (t.x - t.y * g), i * (t.y + t.x * g), mix(o.y, o.z, k)); gl_FragDepth = (z + 30.0) / 32.0;`);
+        gl_FragColor = vec4(z, i * (t.x - t.y * g), i * (t.y + t.x * g), mix(o.y, o.z, k)); gl_FragDepth = (floor(z * 1000.0 + 0.5) / 1000.0 + 30.0) / 32.0;`); // whole micrometres: a move that is drawn again further on must win
   const kenarBoya = boya(`if (o.w > 0.5 || d > R + ${(1.5 * H).toFixed(3)}) discard;
         gl_FragColor = vec4(R - d + 9.0, e / max(d, 1e-4), 1.0); gl_FragDepth = (floor(z * 10.0 + 0.5) / 10.0 + 30.0) / 32.0 - (R - d + 0.2) / 30.0 * 0.002;`);
   const cizer = new THREE.Mesh(hamle, yuzeyBoya); cizer.frustumCulled = false; sahne.add(cizer);
-  let son = '';
+  const boyalar = [['yuzey', yuzeyBoya], ['kenar', kenarBoya]], ortak = { uSag: { value: null }, uSagKenar: { value: null }, uSol: { value: null }, uSolKenar: { value: null }, uDuz: { value: -1e3 }, uT: { value: new THREE.Vector2() }, uIsik: { value: 0 } };
+  /** The map cut up to `T`; never the one in `kalsin`. One that is not as far yet only gets the moves that are missing. */
+  const hazirla = (T, kalsin) => {
+    const ileri = (h) => (h.T <= T ? h.T : -1), h = haritalar.filter((x) => x !== kalsin).reduce((x, y) => (ileri(y) > ileri(x) ? y : x)), onceki = r.getRenderTarget();
+    an.uSimdi.value = T; an.uOnce.value = ileri(h);
+    for (const [ad, m] of boyalar) { cizer.material = m; r.setRenderTarget(h[ad]); if (ileri(h) < 0) r.clear(); r.render(sahne, kam); }
+    r.setRenderTarget(onceki); h.T = T; return h;
+  };
   /** Cuts the billet: up to `sol` left of the plane `duz` and up to `sag` right of it. */
-  const kes = (sol, sag = sol, duz = -1e3) => {
-    const ad = `${sol} ${sag} ${duz}`; if (ad === son) return; son = ad;
-    an.uT.value.set(sol, sag); an.uDuz.value = duz; an.uCok.value = Math.max(sol, sag);
-    const onceki = r.getRenderTarget();
-    for (const [h, m] of [[yuzey, yuzeyBoya], [kenar, kenarBoya]]) { cizer.material = m; r.setRenderTarget(h); r.clear(); r.render(sahne, kam); }
-    r.setRenderTarget(onceki);
+  const kes = (sol, sag, duz) => {
+    const bul = (T) => haritalar.find((h) => h.T === T); let a = bul(sol), b = bul(sag);
+    a ??= hazirla(sol, b); b ??= sol === sag ? a : hazirla(sag, a);
+    ortak.uSol.value = a.yuzey.texture; ortak.uSolKenar.value = a.kenar.texture; ortak.uSag.value = b.yuzey.texture; ortak.uSagKenar.value = b.kenar.texture;
+    ortak.uT.value.set(sol, sag); ortak.uDuz.value = duz;
+  };
+  /** Builds the shaders of the cut without blocking; they depend on the target they draw to. */
+  const derle = () => {
+    const onceki = r.getRenderTarget(); r.setRenderTarget(haritalar[0].yuzey);
+    const isler = boyalar.map(([, m]) => { cizer.material = m; return r.compileAsync(sahne, kam); }); r.setRenderTarget(onceki); return Promise.all(isler);
   };
 
   // the surface: one small tile, repeated; its corners are lifted by the height map
@@ -88,25 +101,46 @@ export function kesimKur(r, yol, s) {
   const yan = new THREE.InstancedBufferGeometry(); yan.instanceCount = 1;
   yan.setAttribute('position', new THREE.Float32BufferAttribute(yp, 3)); yan.setAttribute('normal', new THREE.Float32BufferAttribute(yn, 3)); yan.setAttribute('kose', new THREE.InstancedBufferAttribute(new Float32Array(2), 2)); yan.setIndex(yi);
 
-  const ortak = { uYuzey: { value: yuzey.texture }, uKenar: { value: kenar.texture }, uDuz: an.uDuz, uT: an.uT, uIsik: { value: 0 } };
   const metal = new THREE.MeshStandardMaterial({ color: '#c9cccf', metalness: 1, roughness: 0.3 });
   metal.onBeforeCompile = (g) => {
     Object.assign(g.uniforms, ortak);
+    // The triangles are about as small as the pixels, so every pixel is shaded several times, and the large shader of three.js takes
+    // a weak graphics card three times as long as all the rest. Here is only what it works out for a bare metal: the reflection.
+    // Floors get it once for each corner, walls for each pixel. Where the normal turns within a pixel a surface counts as rougher:
+    // that shows the borders between the tool marks. So a floor has two colours, `vRenk` and, rougher by 0.1, `vMat`.
+    const yansi = `uniform vec3 diffuse; uniform float roughness, envMapIntensity; uniform mat3 envMapRotation; uniform samplerCube envMap; uniform sampler2D dfgLUT;
+      vec3 yansi(vec3 V, vec3 N, float R) {
+        vec3 Y = normalize(mix(reflect(-V, N), N, R * R * R * R)); vec2 f = textureLod(dfgLUT, vec2(R, clamp(dot(N, V), 0.0, 1.0)), 0.0).rg;
+        vec3 F = diffuse * f.x + f.y, O = diffuse + (1.0 - diffuse) * 0.047619; float E = 1.0 - f.x - f.y;
+        return textureLod(envMap, envMapRotation * normalize((vec4(Y, 0.0) * viewMatrix).xyz), ${g.envMapMaxLod.toFixed(1)} * R * (2.0 - R)).rgb * envMapIntensity * F * (1.0 + O * E / (1.0 - E * O));
+      }`;
     g.vertexShader = g.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec2 kose; uniform sampler2D uYuzey, uKenar; varying vec3 vYan; varying float vX;`).replace('#include <beginnormal_vertex>', `
-      ivec2 hucre = ivec2(position.xy + kose + 0.5); vec4 yz = texelFetch(uYuzey, hucre, 0), kn = texelFetch(uKenar, hucre, 0); kn.x -= 9.0; bool ustte = normal.y > 0.5;
-      vec2 yeri = vec2(${x0.toFixed(3)}, ${y0.toFixed(3)}) + vec2(hucre) * ${H.toFixed(3)};
+      attribute vec2 kose; uniform sampler2D uSag, uSagKenar, uSol, uSolKenar; uniform float uDuz, uIsik; varying vec3 vYan, vRenk, vMat; varying float vIsik;
+      ${yansi}`).replace('#include <beginnormal_vertex>', `
+      ivec2 hucre = ivec2(position.xy + kose + 0.5); vec2 yeri = vec2(${x0.toFixed(3)}, ${y0.toFixed(3)}) + vec2(hucre) * ${H.toFixed(3)}; vec4 yz, kn; bool ustte = normal.y > 0.5;
+      if (yeri.x < uDuz) { yz = texelFetch(uSol, hucre, 0); kn = texelFetch(uSolKenar, hucre, 0); } else { yz = texelFetch(uSag, hucre, 0); kn = texelFetch(uSagKenar, hucre, 0); }
+      kn.x -= 9.0;
       // corners next to a wall move onto the exact tool edge, so walls stay smooth
       if (abs(kn.x) < ${H.toFixed(3)} && hucre.x > 0 && hucre.y > 0 && hucre.x < ${nx - 1} && hucre.y < ${ny - 1}) yeri += kn.yz * ((kn.x > 0.0 ? 0.004 : -0.004) - kn.x);
-      vec3 objectNormal = ustte ? normalize(vec3(-yz.y, 1.0, yz.z)) : normal; vYan = ustte ? vec3(kn.y, 0.0, -kn.z) : normal; vX = yeri.x;`)
-      .replace('#include <begin_vertex>', `vec3 transformed = vec3(yeri.x, position.z > 0.5 ? ${taban.toFixed(3)} : yz.x, -yeri.y);`);
-    g.fragmentShader = g.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vYan; varying float vX; uniform float uDuz, uIsik;').replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
-      vec3 yuzey = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
-      if (abs(dot(yuzey, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz))) < 0.75 && dot(vYan, vYan) > 0.01) normal = normalize((viewMatrix * vec4(normalize(vYan), 0.0)).xyz);`)
-      .replace('#include <opaque_fragment>', 'outgoingLight += uIsik * vec3(1.0, 0.97, 0.92) * (1.6 * exp(-abs(vX - uDuz) * 2.2) + 0.25 * exp(-abs(vX - uDuz) * 0.22)); // the light that changes it\n#include <opaque_fragment>');
+      vec3 objectNormal = ustte ? normalize(vec3(-yz.y, 1.0, yz.z)) : normal; vYan = ustte ? vec3(kn.y, 0.0, -kn.z) : normal;
+      float uzak = abs(yeri.x - uDuz); vIsik = uIsik * (1.6 * exp(-uzak * 2.2) + 0.25 * exp(-uzak * 0.22)); // the light that changes it`)
+      .replace('#include <begin_vertex>', `vec3 transformed = vec3(yeri.x, position.z > 0.5 ? ${taban.toFixed(3)} : yz.x, -yeri.y);`).replace('#include <project_vertex>', `#include <project_vertex>
+      vRenk = vMat = vec3(0.0); if (ustte) { vec3 V = normalize(-mvPosition.xyz); vRenk = yansi(V, vNormal, roughness); vMat = yansi(V, vNormal, roughness + 0.1); }`);
+    g.fragmentShader = `varying vec3 vViewPosition, vNormal, vYan, vRenk, vMat; varying float vIsik;
+      ${yansi}
+      #include <clipping_planes_pars_fragment>
+      void main() {
+        #include <clipping_planes_fragment>
+        vec3 don = max(abs(dFdx(vNormal)), abs(dFdy(vNormal))); float puruz = max(max(don.x, don.y), don.z);
+        vec3 yuzey = cross(dFdx(vViewPosition), dFdy(vViewPosition)), renk = mix(vRenk, vMat, min(puruz * 10.0, 3.0)); float dik = dot(yuzey, viewMatrix[1].xyz);
+        if (dik * dik < 0.5625 * dot(yuzey, yuzey) && dot(vYan, vYan) > 0.01) renk = yansi(normalize(vViewPosition), normalize((viewMatrix * vec4(vYan, 0.0)).xyz), min(roughness + puruz, 1.0));
+        gl_FragColor = vec4(renk + vIsik * vec3(1.0, 0.97, 0.92), 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`;
   };
   const nesne = new THREE.Group(); for (const g of [ust, yan]) { const m = new THREE.Mesh(g, metal); m.frustumCulled = false; nesne.add(m); }
-  return { nesne, metal, kes, ortak, sinir: { x0, y0, x1, y1, taban, nx, ny, H }, atik: [yuzey, kenar, yuzeyBoya, kenarBoya, hamle] };
+  return { nesne, metal, kes, derle, ortak, sinir: { x0, y0, x1, y1, taban, nx, ny, H }, atik: [...haritalar.flatMap((h) => [h.yuzey, h.kenar]), yuzeyBoya, kenarBoya, hamle] };
 }
 
 /** The path as lines of light with the same width on every screen; what lies after `uSon` is not there yet, a pulse runs along it. */

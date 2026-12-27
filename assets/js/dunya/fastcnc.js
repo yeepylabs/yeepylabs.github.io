@@ -21,11 +21,11 @@ async function freze(R, agiz, boy) {
       P.push(Math.cos(a) * R * q, y, Math.sin(a) * R * q);
       if (i < T && j < Z) { const c = j * (T + 1) + i; I.push(c, c + T + 1, c + 1, c + 1, c + T + 1, c + T + 2); }
     }
+    if (j % 74 === 73) await nefes();
   }
-  await nefes();
   const m = P.length / 3; P.push(0, 0.25, 0);
   for (let i = 0; i < T; i++) I.push(m, i, i + 1);
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); await nefes(); g.computeVertexNormals();
   const metal = new THREE.MeshStandardMaterial({ color: '#8f9298', metalness: 1, roughness: 0.2, side: THREE.DoubleSide });
   const sap = new THREE.Mesh(new THREE.CylinderGeometry(R, R, boy - agiz, 96, 1), metal); sap.position.y = agiz + (boy - agiz) / 2;
   const o = new THREE.Group(); o.add(new THREE.Mesh(g, metal), sap);
@@ -59,11 +59,11 @@ function talas(s, { ortak, sinir: k }, T0, duzlem) {
   g.setAttribute('dogum', new THREE.InstancedBufferAttribute(dogum, 1)); m.frustumCulled = false;
   mal.onBeforeCompile = (q) => {
     Object.assign(q.uniforms, ortak);
-    q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute float dogum; uniform sampler2D uYuzey; uniform vec2 uT; uniform float uDuz;').replace('#include <project_vertex>', `
+    q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute float dogum; uniform sampler2D uSag, uSol; uniform vec2 uT; uniform float uDuz;').replace('#include <project_vertex>', `
       vec2 yeri = vec2(instanceMatrix[3].x, -instanceMatrix[3].z); ivec2 c = ivec2((yeri - vec2(${k.x0.toFixed(3)}, ${k.y0.toFixed(3)})) / ${k.H.toFixed(3)} + 0.5);
-      bool icerde = c.x > 12 && c.y > 12 && c.x < ${k.nx - 13} && c.y < ${k.ny - 13}; c = clamp(c, ivec2(12), ivec2(${k.nx - 13}, ${k.ny - 13})); vec4 yz = texelFetch(uYuzey, c, 0); float fark = 0.0;
-      for (int i = 0; i < 4; i++) fark = max(fark, abs(texelFetch(uYuzey, c + ivec2(i == 0 ? 12 : i == 1 ? -12 : 0, i == 2 ? 12 : i == 3 ? -12 : 0), 0).x - yz.x));
-      float T = yeri.x < uDuz ? uT.x : uT.y, var = icerde && fark < 0.3 && yz.w < dogum ? smoothstep(0.0, 25.0, T - dogum) * smoothstep(0.0, 200.0, ${s.son.toFixed(2)} - T) : 0.0; // the finished part is clean
+      bool icerde = c.x > 12 && c.y > 12 && c.x < ${k.nx - 13} && c.y < ${k.ny - 13}; c = clamp(c, ivec2(12), ivec2(${k.nx - 13}, ${k.ny - 13})); bool solda = yeri.x < uDuz; vec4 yz = solda ? texelFetch(uSol, c, 0) : texelFetch(uSag, c, 0); float fark = 0.0;
+      for (int i = 0; i < 4; i++) { ivec2 y = c + ivec2(i == 0 ? 12 : i == 1 ? -12 : 0, i == 2 ? 12 : i == 3 ? -12 : 0); fark = max(fark, abs((solda ? texelFetch(uSol, y, 0) : texelFetch(uSag, y, 0)).x - yz.x)); }
+      float T = solda ? uT.x : uT.y, var = icerde && fark < 0.3 && yz.w < dogum ? smoothstep(0.0, 25.0, T - dogum) * smoothstep(0.0, 200.0, ${s.son.toFixed(2)} - T) : 0.0; // the finished part is clean
       vec4 mvPosition = instanceMatrix * vec4(transformed * var, 1.0); mvPosition.y += yz.x; mvPosition = modelViewMatrix * mvPosition; gl_Position = projectionMatrix * mvPosition;`);
   };
   return m;
@@ -98,7 +98,8 @@ export async function kur(r, main) {
     [6, 4, -8, 0.5, -6, '#aeb6bf', 0.9],
   ], '#454b52');
   await nefes();
-  const kesim = kesimKur(r, yol, s), [x0, y0, taban, x1, y1] = yol.kutuk, orta = new THREE.Vector3((x0 + x1) / 2, taban / 2, -(y0 + y1) / 2);
+  const kesim = kesimKur(r, yol, s); await kesim.derle(); await nefes();
+  const [x0, y0, taban, x1, y1] = yol.kutuk, orta = new THREE.Vector3((x0 + x1) / 2, taban / 2, -(y0 + y1) / 2);
   // Between two states a plane of light runs through the stock from left to right: `once` keeps what lies before it, `sonra` the rest.
   const sonra = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 1e3), once = new THREE.Plane(new THREE.Vector3(1, 0, 0), 1e3), duzMetal = new THREE.Plane(new THREE.Vector3(1, 0, 0), 1e3), duzModel = sonra.clone();
   kesim.metal.clippingPlanes = [duzMetal]; kesim.metal.side = THREE.DoubleSide;

@@ -64,6 +64,8 @@ export async function resim(yol) {
   return t;
 }
 
+let suzgec = null, kalip = null; // shared, never disposed: their shaders would be built again for every world, which blocks
+
 /** Environment made of glowing panels: [width, height, x, y, z, colour, strength]. Panels face the origin. */
 export function studyo(r, paneller, zemin = '#000000') {
   const s = new THREE.Scene(); s.background = new THREE.Color(zemin);
@@ -71,9 +73,11 @@ export function studyo(r, paneller, zemin = '#000000') {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(renk).multiplyScalar(guc), side: THREE.DoubleSide }));
     p.position.set(x, y, z); p.lookAt(0, 0, 0); s.add(p);
   }
-  const u = new THREE.PMREMGenerator(r), hedef = u.fromScene(s, 0, 0.1, 100, { size: 512 }), t = hedef.texture;
+  suzgec ??= new THREE.PMREMGenerator(r); kalip ??= s.children[0].material;
+  const hedef = suzgec.fromScene(s, 0, 0.1, 100, { size: 512 }), t = hedef.texture;
   t.userData.hedef = hedef; // only disposing the target frees it, and this kind of texture does not know its target
-  u.dispose(); s.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+  suzgec._sourceTarget.dispose(); // over 16 MB; it comes back by itself when it is needed again
+  s.traverse((o) => { o.geometry?.dispose(); if (o.material !== kalip) o.material?.dispose(); });
   return t;
 }
 

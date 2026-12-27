@@ -4,6 +4,7 @@ import { DOKUNMATIK, dokulariYukle, dunyaKur, dunyaSil, hizla, motor, nefes, nef
 import { BEKLE, ciz, dur, isikGecir, temizle, yazi } from './gecis.js';
 import { cevir, degistir, dil, dondur, hazirla, isit } from './dil.js';
 import * as film from './film.js';
+import * as harita from './harita.js';
 
 const HIZ = 0.62, YAVAS = 0.4;                // share of the line per second, and the last part of it, where the move settles
 const sade = matchMedia('(prefers-reduced-motion: reduce)');
@@ -15,7 +16,7 @@ let r; try { r = motor(); } catch (e) { yalin(); throw e; }
 // path -> { yol, bicim, main, baslik, renk, dunya, hazir } and, for a page with a film, haller (the elements of its states), hal
 // (the state on screen) and on the home page yollar (the product whose world a state shows, in order)
 const sayfalar = new Map();
-let simdi, gecis = null, kuyruk = null, onceki = null;
+let simdi, gecis = null, kuyruk = null, onceki = null, varis = null; // `varis`: a stop asked for on a page not yet on screen
 
 // ---- loading
 async function belgeAl(yol) {
@@ -71,14 +72,17 @@ function kat(s, k = s.hal ?? 0) {
 /** Shows only these states; while two of them are changing, neither can be used. */
 function goster(s, ...acik) { s.haller.forEach((el, i) => { const a = acik.includes(i); if (el.classList.contains('acik') !== a) { temizle(el); el.classList.toggle('acik', a); } el.inert = !a || acik.length > 1; }); }
 
-/** The states of a product's film which have the picture of the page moves: it can only be entered and left in these. */
-const uclar = (s) => s.dunya.uclar ?? [0, s.haller.length - 1];
+/**
+ * The states of a product's film in which it can be entered and left: those of the world, and always the last one, where a
+ * scroll goes on to the next product.
+ */
+const uclar = (s) => [...(s.dunya.uclar ?? [0]), s.haller.length - 1];
 
 /** Puts a page into state `k`, before it is seen, or into the nearest one in which it can be entered. */
 function sec(s, k) {
   const son = s.haller.length - 1; if (son < 0) return;
   s.hal = s.yollar ? Math.min(k, son) : uclar(s).reduce((x, y) => (Math.abs(y - k) < Math.abs(x - k) ? y : x));
-  goster(s, s.hal); if (!s.yollar) { s.dunya.film?.(s.hal, s.hal, 0, r); durakta(s, s.hal); }
+  goster(s, s.hal); if (!s.yollar) { s.dunya.film?.(s.hal, s.hal, 0, r); s.dunya.duran = null; durakta(s, s.hal); }
 }
 
 /** The line of stops on a product page: the mark, and which stop is the present one. */
@@ -101,18 +105,34 @@ function filmi(s) {
     son, isaret: ev ? null : isareti(s), uclar: ev ? null : uclar(s), hazir: (k) => (ev && k ? sayfa(s.yollar[k]).hazir : Promise.resolve()),
     sinir: (a, b) => { if (!ev) return [0, 1]; iste(s.yollar[a]); iste(s.yollar[b]); const [x, y] = [kat(s, a), kat(s, b)]; return [x.dunya ? 0 : x.bicim ? 1 - BEKLE : 1, y.dunya ? 1 : y.bicim ? BEKLE : 0]; },
     goster(a, b, t, ek) {
-      if (a === b) { goster(s, a); temizle(s.haller[a]); if (ev) { dur(r, kat(s, a).dunya); return false; } } else if (ev) {
+      if (a === b) { goster(s, a); temizle(s.haller[a]); if (ev) { dur(r, kat(s, a).dunya); return false; } s.dunya.duran = null; } else if (ev) { // the picture of a move starts from this state
         const [x, y] = [kat(s, a), kat(s, b)]; goster(s, ...[x, y].flatMap((n, i) => (n.main ? [[a, b][i]] : [])));
         kullan(a, b, t); ciz(r, x, y, t, ek); return false;
       } else { goster(s, a, b); kullan(a, b, t); yazi(s.haller[a], 1 - t / 0.3, -10); yazi(s.haller[b], (t - 0.72) / 0.26, 16); }
       const x = s.dunya.film(a, b, t, r); dur(r, s.dunya, x); return !!x;
     },
     oturdu(k) { s.hal = k; kayit.hal = k; history.replaceState(kayit, ''); renkle(kat(s)); if (ev) topla(); else durakta(s, k); },
+    disari: ev ? null : komsu,
   };
 }
 
+/** A scroll past an end of a product's film leads on to the next product, or back to the end of the one before. */
+function komsu(d) {
+  const a = simdi.main.querySelector(d > 0 ? '[rel=next]' : '[rel=prev]');
+  if (a) ac(yolu(a.href), d < 0, d < 0 ? 99 : 0); else if (d < 0) ac('/', true, simdi.yol); // the first product: its state on the home page
+}
+
+/** A new entry in the history, and the move to it. */
+function ac(yol, ters, hal = 0) {
+  kayit = { sira: kayit.sira + 1, ters, hal: 0 };
+  history.pushState(kayit, '', yol); git(yol, ters, hal);
+}
+
 /** The page on screen comes to rest: its film can be scrolled, or its picture is drawn once. */
-function yerinde() { if (simdi.haller.length) film.ac(filmi(simdi), simdi.hal); else { dur(r, simdi.dunya); netlestir(durgun, yenile); } }
+function yerinde() {
+  harita.goster(simdi.yol, simdi.hal ?? 0);
+  if (simdi.haller.length) film.ac(filmi(simdi), simdi.hal); else { dur(r, simdi.dunya); netlestir(durgun, yenile); }
+}
 const durgun = () => !gecis && !film.oynuyor();
 if (DOKUNMATIK) nefesteBekle(film.degisiyor);
 const yenile = () => { if (simdi.haller.length) film.yenile(); else dur(r, simdi.dunya); };
@@ -163,7 +183,10 @@ function topla() {
 }
 
 // ---- moving
-/** `ters`: the target is the earlier world, so the line is played from 1 to 0; `hal`: the state of its film in which it is entered. */
+/**
+ * `ters`: the target is the earlier world, so the line is played from 1 to 0; `hal`: the state of its film in which it is
+ * entered, on the home page also the path of the product whose state is meant.
+ */
 async function git(yol, ters, hal = 0) {
   if (gecis) {
     if (yol === gecis.hedef.yol) { kuyruk = null; return; }
@@ -177,9 +200,9 @@ async function git(yol, ters, hal = 0) {
   const hedef = g.hedef = sayfa(yol);
   try {
     kaynak.main.inert = true; await film.birak(yol === '/' ? 0 : undefined); if (kaynak.haller.length) kaynak.hal = film.durum();
-    await hedef.tanim; baslik(hedef);
+    await hedef.tanim; baslik(hedef); harita.goster(yol, 0); // the mark is on its way there
     // the world to arrive in: that of the page, or on the home page that of the state which was left
-    const no = hedef.yollar ? Math.min(hal, hedef.yollar.length - 1) : hal, dunyali = hedef.yollar?.[no] ? sayfa(hedef.yollar[no]) : hedef; await dunyali.tanim;
+    const no = !hedef.yollar ? hal : typeof hal === 'string' ? Math.max(0, hedef.yollar.indexOf(hal)) : Math.min(hal, hedef.yollar.length - 1), dunyali = hedef.yollar?.[no] ? sayfa(hedef.yollar[no]) : hedef; await dunyali.tanim;
     const hazir = Promise.all([hedef.hazir, dunyali.hazir]).then(() => { if (gecis === g) sec(hedef, no); });
     if (sade.matches) { await hazir; await karis(hedef); return; }
     const gelen = { bicim: dunyali.bicim }, giden = kat(kaynak); g.tempo = dunyali.dunya && dunyali.dunya === giden.dunya ? 1.4 : 1;
@@ -222,6 +245,9 @@ function ilerle(g, dt) {
 function bitir(g) {
   yerles(g.hedef, g.kaynak); gecis = null;
   yerinde();
+  if (!kuyruk && simdi.haller.length) { kayit.hal = simdi.hal; history.replaceState(kayit, ''); } // entered in a state that no scroll has reached
+  if (!kuyruk && varis?.yol === simdi.yol) film.sec(Math.max(0, durakNo(simdi, varis.hash)));
+  if (!kuyruk) varis = null;
   if (kuyruk) { const k = kuyruk; kuyruk = null; git(k.yol, k.ters, k.hal); } else topla();
 }
 
@@ -265,8 +291,8 @@ function baglan() {
       if (!gecis && simdi.haller.length) film.sec(Math.max(0, durakNo(simdi, l.a.hash)));
       return;
     }
-    kayit = { sira: kayit.sira + 1, ters: l.a.rel === 'prev' || l.yol === '/', hal: 0 };
-    history.pushState(kayit, '', l.yol); git(l.yol, kayit.ters);
+    varis = l.a.hash ? { yol: l.yol, hash: l.a.hash } : null;
+    ac(l.yol, l.a.rel === 'prev' || l.yol === '/' || l.a.dataset.ters === '1');
   });
   addEventListener('popstate', (e) => {
     if (!e.state) return;
@@ -282,7 +308,7 @@ let dilde = false;
 const isik = (p) => { dilde = p !== null; if (gecis || film.oynuyor() || !simdi.dunya) return; if (p === null) yenile(); else isikGecir(r, kat(simdi).dunya, p); };
 addEventListener('click', (e) => {
   const main = e.target.closest?.('.dil')?.closest('.hal, main'); if (!main) return;
-  degistir(main, kat(simdi).yon ?? [1, 0], sade.matches, isik); baslik(simdi);
+  degistir(main, kat(simdi).yon ?? [1, 0], sade.matches, isik); baslik(simdi); harita.dilDegisti();
   // everything that is not on screen changes at once
   for (const s of sayfalar.values()) if (s.main) for (const x of s.main.contains(main) ? s.haller.filter((h) => h !== main && !h.classList.contains('acik')) : [s.main]) cevir(x);
 });
@@ -308,6 +334,6 @@ if (p.has('film')) { // ?film=1.5 freezes the film halfway between two states; `
   s.main.classList.add('gecen'); simdi.main.after(s.main);
   gecis = { alt: kat(simdi), ust: kat(s), kaynak: simdi, hedef: s, t: Number(p.get('t')), ek: 0 }; tazele();
   globalThis.dene = (t) => { gecis.t = t; tazele(); };
-} else { kayit.hal = simdi.hal = Math.max(0, durakNo(simdi, location.hash)); yerinde(); if (simdi.hal) durakta(simdi, simdi.hal); derle(simdi.dunya); baglan(); topla(); isit(kat(simdi).main, simdi.yon); }
+} else { kayit.hal = simdi.hal = Math.max(0, durakNo(simdi, location.hash)); yerinde(); if (simdi.hal) durakta(simdi, simdi.hal); derle(simdi.dunya); baglan(); topla(); isit(kat(simdi).main, simdi.yon); harita.kur().then(() => harita.goster(simdi.yol, simdi.haller.length ? film.durum() : 0)); }
 addEventListener('resize', tazele);
 document.documentElement.dataset.hazir = '1';

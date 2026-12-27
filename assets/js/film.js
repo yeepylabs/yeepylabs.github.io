@@ -1,7 +1,8 @@
 // Scroll films. The page itself never moves: `body` is pinned and only the scroll position is read. A film has the states
 // 0 … `son`; what is shown is a change between two of them, `goster(a, b, t)`, a pure function like `ciz` in gecis.js.
 // The picture follows the finger with a small delay and settles in the nearest state, in the direction of the last movement.
-// A finger is not scrolled by the browser: one swipe leads to exactly one state further (or back), without momentum.
+// Neither a finger nor the wheel is scrolled by the browser: one swipe or one notch leads to exactly one state further (or
+// back), without momentum. Keys still scroll.
 import { hizla, netlestir, olcKare } from './cekirdek.js';
 
 const PAY = 0.05, ESIK = 0.03;                 // part of a step in which a state holds still; movement that is enough to leave it
@@ -10,6 +11,7 @@ const IZLE = 13, OTUR = 3.8, ACELE = 8;        // how closely it follows, settle
 const PARMAK_IZLE = 30, PARMAK_OTUR = 5.5;     // the same under a finger: quicker
 const EN_HIZLI = 2.4;                          // states per second
 const YOL = 0.6, BASLA = 30, GERI = 24;        // screen heights for one state; pixels that make a swipe, and that take it back
+const ARA = 160, YETER = 24;                   // ms of pause that end a movement of the wheel or on a pad; pixels that make one on a pad
 
 const kok = document.documentElement, tuval = document.getElementById('tuval'), sade = matchMedia('(prefers-reduced-motion: reduce)');
 const kis = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -19,12 +21,13 @@ let atla = null;                               // a far jump { a, b, son }: one 
 let acele = null;                              // the page is being left: { k, tamam }
 let calisiyor = false, once = 0, ek = 0, cizilen = '', dokunuyor = false, sonKaydirma = 0, yon = 1, bilinenY = 0, soluyor = false;
 let parmak = null, parmakla = false, oynar = false; // the running swipe; the last move came from a finger; the picture is changing
-
-const cubuk = document.createElement('div'); cubuk.className = 'konum'; cubuk.ariaHidden = 'true'; cubuk.append(document.createElement('i')); document.body.append(cubuk);
+let cark = 0, ped = { zaman: 0 }, yer = 0;     // time of the last notch; the movement on a touch pad; the place last scrolled to
 
 const boy = () => tuval.clientHeight * 0.9;    // pixels of scrolling from one state to the next
-const kaydir = (k) => { scrollTo(0, k * boy()); bilinenY = scrollY; };
-const payli = (x) => { const i = Math.floor(x); return i + kis((x - i - PAY) / (1 - 2 * PAY), 0, 1); };
+const kaydir = (k) => { yer = k; scrollTo(0, k * boy()); bilinenY = scrollY; };
+/** The picture has (all but) come to rest in state `k`: only from such an end does a scroll lead to the next page. */
+const kenarda = (k) => Math.abs(p - k) < 0.15;
+const payli = (x) =>{ const i = Math.floor(x); return i + kis((x - i - PAY) / (1 - 2 * PAY), 0, 1); };
 
 /** Critically damped spring: arrives without swinging and keeps its speed when the target changes. */
 function yay(hedef, w, dt) {
@@ -34,7 +37,8 @@ function yay(hedef, w, dt) {
 }
 
 function goster(a, b, t) {
-  const yer = a + (b - a) * t; if (film.isaret) film.isaret.style.translate = `${(yer * 100).toFixed(2)}%`; else cubuk.firstChild.style.translate = `0 ${(yer * 100).toFixed(2)}%`;
+  const x = a + (b - a) * t; if (film.isaret) film.isaret.style.translate = `${(x * 100).toFixed(2)}%`;
+  dispatchEvent(new CustomEvent('yer', { detail: x })); // the map at the side follows
   cizilen = `${a} ${b} ${t} ${ek}`; return film.goster(a, b, t, ek);
 }
 
@@ -50,7 +54,10 @@ function hedefBul(simdi) {
   return [k, true];
 }
 
-function kare(simdi) {
+/** A frame that fails must not stop the film for good: the next input starts it again. */
+function kare(simdi) { try { adim(simdi); } catch (e) { calisiyor = false; throw e; } }
+
+function adim(simdi) {
   if (!film) { calisiyor = false; return; }
   const dt = kis((simdi - once) / 1000, 0, 0.05); if (oynar) olcKare(simdi - once); once = simdi;
   let [h, sakin] = hedefBul(simdi), w = acele ? ACELE : sakin ? (parmakla ? PARMAK_OTUR : OTUR) : parmakla ? PARMAK_IZLE : IZLE, bekliyor = false;
@@ -111,19 +118,19 @@ const durgun = () => film && !calisiyor;
 /**
  * Opens a film at state `k`. `tanim`: `son` (last state), `goster(a, b, t, ek)` (returns true when the picture lives on by
  * itself), `sinir(a, b)` (how far the change may go while a world is loading), `oturdu(k)`, `hazir(k)`, `uclar`, the
- * states in which the page may be left (all when missing), and `isaret`, the mark in the page's own line of stops: it moves by
- * its own width from one stop to the next. Without it the bar at the side shows the place.
+ * states in which the page may be left (all when missing), `disari(d)`, a scroll past the start (-1) or the end (1), and
+ * `isaret`, the mark in the page's own line of stops: it moves by its own width from one stop to the next.
  */
 export function ac(tanim, k = 0) {
   film = tanim; film.k = p = k; v = ek = 0; atla = acele = null; cizilen = ''; yon = 1; sonKaydirma = 0; parmak = null; parmakla = oynar = false;
-  olcule(); kaydir(k); cubuk.classList.toggle('acik', !film.isaret);
+  olcule(); kaydir(k);
   kok.style.touchAction = 'pinch-zoom'; // a finger is read below, not scrolled
   film.canli = goster(k, k, 0); if (film.canli) calistir(); else netlestir(durgun, yenile);
 }
 
 /** The page is left: the scroll length goes, the picture stays. */
 export function kapat() {
-  film = null; parmak = null; oynar = false; kok.style.removeProperty('--film'); kok.style.removeProperty('touch-action'); scrollTo(0, 0); cubuk.classList.remove('acik');
+  film = null; parmak = null; oynar = false; kok.style.removeProperty('--film'); kok.style.removeProperty('touch-action'); scrollTo(0, 0);
 }
 
 /** Brings the film quickly into a state in which the page may be left: `yer`, or the nearest one. The home page shows the opening of a product. */
@@ -144,12 +151,34 @@ export const oynuyor = () => calisiyor;
 export const degisiyor = () => calisiyor && oynar; // false while it waits for a world, or only lives on by itself
 export const dokunuluyor = () => dokunuyor;
 
-function olcule() { kok.style.setProperty('--film', `${film.son * boy()}px`); cubuk.style.setProperty('--n', film.son + 1); }
+function olcule() { kok.style.setProperty('--film', `${film.son * boy()}px`); }
 
 addEventListener('scroll', () => {
   if (!film || Math.abs(scrollY - bilinenY) < 1.5) return;
-  yon = Math.sign(scrollY - bilinenY); bilinenY = scrollY; sonKaydirma = performance.now(); parmakla = false; calistir();
+  yer = scrollY / boy(); yon = Math.sign(scrollY - bilinenY); bilinenY = scrollY; sonKaydirma = performance.now(); parmakla = false; calistir();
 }, { passive: true });
+
+// ---- wheel. A notch of a mouse is one state; past an end only a new turn of the wheel leads on, not the rest of a long one.
+// A touch pad sends a stream of small steps: one movement (until it stops, or starts anew) is one state.
+/** To state `k`, without waiting for anything. */
+function gotur(k) {
+  if (k < 0 || k > film.son) { film.disari?.(k < 0 ? -1 : 1); return; } // past an end: the page decides
+  k = sinirli(k); yon = Math.sign(k - p) || yon; kaydir(k); sonKaydirma = 0; calistir();
+}
+function centik(d, n) {
+  const bas = Math.round(yer), k = bas + d, yeni = n - cark > ARA; cark = n;
+  if ((k >= 0 && k <= film.son) || (yeni && kenarda(bas))) gotur(k);
+}
+addEventListener('wheel', (e) => {
+  if (!film || e.ctrlKey || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // zoom and sideways stay with the browser
+  e.preventDefault(); if (acele || atla) return; // during a far jump `p` does not count states
+  const d = Math.sign(e.deltaY), a = Math.abs(e.deltaY), n = e.timeStamp; parmakla = false;
+  if (e.deltaMode || (a >= 40 && e.wheelDeltaY % 120 === 0)) { centik(d, n); return; } // a mouse
+  if (n - ped.zaman > ARA || d !== ped.yon || (ped.oldu && n - ped.ilk > 500 && a > 20 && a > 3 * ped.onceki)) ped = { ilk: n, yon: d, toplam: 0, oldu: false, kenarda: kenarda(Math.round(yer)) };
+  ped.zaman = n; ped.onceki = a; ped.toplam += a;
+  if (ped.oldu || ped.toplam < YETER) return;
+  ped.oldu = true; const k = Math.round(yer) + d; if ((k >= 0 && k <= film.son) || ped.kenarda) gotur(k);
+}, { passive: false });
 
 // ---- swipes. The scroll position still holds the place, so the loop reads a finger like everything else.
 /** The furthest a swipe may lead: the state after the next one that is on screen. */
@@ -161,12 +190,16 @@ function birakParmak(k) {
 }
 addEventListener('touchstart', (e) => {
   dokunuyor = true;
+  // on the touched element itself: should it be taken out of the page during the swipe, the window would hear nothing more
+  e.target.addEventListener('touchmove', oynadi, { passive: false });
+  e.target.addEventListener('touchend', bitti); e.target.addEventListener('touchcancel', bitti);
   if (parmak?.tuttu) birakParmak(parmak.bas); // a second finger: the swipe does not count
-  parmak = null; if (!film || acele || atla || e.touches.length > 1 || e.target.closest?.('input')) return;
-  const t = e.touches[0]; parmak = { x: t.clientX, y: t.clientY, bas: Math.round(scrollY / boy()), tuttu: false, yol: 0, uc: 0 };
+  parmak = null; if (!film || acele || atla || e.touches.length > 1 || e.target.closest?.('input, .harita')) return;
+  const t = e.touches[0], bas = Math.round(scrollY / boy()); parmak = { x: t.clientX, y: t.clientY, bas, kenarda: kenarda(bas), tuttu: false, yol: 0, uc: 0 };
 }, { passive: true });
-addEventListener('touchmove', (e) => {
-  if (!film || !parmak) return;
+function oynadi(e) {
+  if (e.currentTarget !== e.target || !film || !parmak) return; // an outer element of an earlier touch hears it too: once is enough
+  if (e.cancelable) e.preventDefault(); // the browser must not take the movement over
   const t = e.touches[0], dy = parmak.y - t.clientY;
   if (!parmak.tuttu) {
     const dx = t.clientX - parmak.x; if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
@@ -176,15 +209,17 @@ addEventListener('touchmove', (e) => {
   parmak.yol = dy; if (Math.abs(dy) > Math.abs(parmak.uc) || Math.sign(dy) !== Math.sign(parmak.uc)) parmak.uc = dy;
   const k = parmak.bas + kis(dy / (YOL * tuval.clientHeight), -1, 1);
   yon = Math.sign(k - p) || yon; kaydir(sinirli(k)); sonKaydirma = performance.now(); calistir();
-}, { passive: true });
-for (const ad of ['touchend', 'touchcancel']) addEventListener(ad, (e) => {
+}
+function bitti(e) {
+  if (e.currentTarget !== e.target) return;
   dokunuyor = e.touches.length > 0;
   if (film && parmak?.tuttu) {
-    const { bas, yol, uc } = parmak, gider = ad === 'touchend' && Math.abs(yol) > BASLA && Math.abs(uc - yol) < GERI;
-    birakParmak(bas + (gider ? Math.sign(yol) : 0));
+    const { bas, yol, uc, kenarda } = parmak, gider = e.type === 'touchend' && Math.abs(yol) > BASLA && Math.abs(uc - yol) < GERI;
+    const k = bas + (gider ? Math.sign(yol) : 0); birakParmak(k);
+    if (kenarda && (k < 0 || k > film.son)) film.disari?.(Math.sign(yol));
   } else { parmak = null; sonKaydirma = performance.now(); calistir(); }
-}, { passive: true });
-addEventListener('resize', () => { if (film) { olcule(); kaydir(Math.round(atla ? (atla.son ? atla.b : atla.a) : p)); } });
+}
+addEventListener('resize', () => { if (film) { olcule(); kaydir(Math.round(yer)); calistir(); } }); // where it was going, not where it is
 
 // ---- the states of the home page
 const parca = (html) => { const t = document.createElement('template'); t.innerHTML = html; return t.content.firstElementChild; };

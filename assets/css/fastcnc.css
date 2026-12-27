@@ -9,7 +9,7 @@ html:has(> body > main[data-dunya=fastcnc]) { background: #7f868d; }
   .sol .dugme { margin-top: 1.5rem; }
   .sol p {font-size: 1.25rem; line-height: 1.4; text-wrap: pretty; }
   .sol .durum { margin-top: 1.25rem; font-weight: 600; }
-  #gkod { right: var(--bosluk); top: 7rem; width: 19rem; font: 400 0.9375rem/1.85 'JetBrains Mono', monospace; font-feature-settings: 'liga' 0; white-space: pre; color: #0d1013d9; }
+  #gkod { right: calc(var(--bosluk) + var(--harita, 0px) + 1rem); top: 7rem; width: 19rem; font: 400 0.9375rem/1.85 'JetBrains Mono', monospace; font-feature-settings: 'liga' 0; white-space: pre; color: #0d1013d9; }
   #gkod .simdi { margin: 0 -0.75rem; padding: 0 0.75rem; background: #0d1013; color: #fff; font-weight: 600; }
   .yazi.hal h2 { font-size: clamp(2.5rem, 4.6vw, 5rem); line-height: 1; margin-bottom: 1.25rem; } /* the scenes of the film */
   .sol .ikinci { display: inline-block; margin-top: 0.5rem; }
