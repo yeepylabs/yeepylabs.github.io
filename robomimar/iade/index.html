@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title data-en="Refund policy · RoboMimar">İade koşulları · RoboMimar</title>
+  <meta name="theme-color" content="#efe6d6">
+  <link rel="canonical" href="https://yeepylabs.com/robomimar/iade/">
+  <link rel="icon" href="/assets/img/simge.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/ortak.css">
+  <link rel="stylesheet" href="/assets/css/belge.css">
+  <script type="module" src="/assets/js/dil.js" blocking="render"></script>
+  <script type="module">
+    const b = document.querySelector('.dil'), ad = document.querySelector('title'), kok = document.documentElement;
+    const yaz = () => { b.textContent = kok.lang === 'en' ? 'TR' : 'EN'; b.ariaLabel = kok.lang === 'en' ? 'Türkçeye geç' : 'Switch to English'; };
+    b.addEventListener('click', () => {
+      kok.lang = kok.lang === 'en' ? 'tr' : 'en'; yaz(); ad.textContent = ad.dataset[kok.lang];
+      for (const a of document.querySelectorAll('[data-en]:not(title)')) { a.dataset.tr ??= a.textContent; a.textContent = a.dataset[kok.lang]; }
+      try { localStorage.setItem('dil', kok.lang); } catch { /* private window */ }
+    });
+    yaz();
+  </script>
+</head>
+<body>
+  <header class="belge-ust"><a href="/robomimar/">RoboMimar</a><button type="button" class="dil">EN</button></header>
+  <main class="belge">
+<article lang="tr">
+<h1>RoboMimar İade Koşulları</h1>
+<p class="yururluk">Yürürlük: 2026-12-25</p>
+<p>Programın tamamı 14 gün ücretsiz denenebilir; satın almadan önce lütfen deneyin.</p>
+<p>Memnun kalmazsanız satın almadan sonraki 14 gün içinde, sipariş e-postanızla yeepylabs@gmail.com adresine yazarak iade isteyebilirsiniz. Gerekçe gerekmez. Tutar, Polar üzerinden kullandığınız karta geri ödenir ve lisans anahtarı çalışmaz olur.</p>
+<p>Bu koşullar, emredici tüketici mevzuatının size tanıdığı cayma hakkını ve diğer hakları sınırlamaz.</p>
+</article>
+<article lang="en">
+<h1>RoboMimar Refund Policy</h1>
+<p class="yururluk">Effective: 2026-12-25</p>
+<p>The full program is free to try for 14 days, so please try it before you buy.</p>
+<p>If you are not satisfied, ask for a refund within 14 days of your purchase by writing to yeepylabs@gmail.com with your order e-mail. No reason is needed. The refund is paid back through Polar to the card you used, and the licence key stops working.</p>
+<p>This does not limit any withdrawal or other right that mandatory consumer law gives you.</p>
+</article>
+    <nav><a href="/robomimar/lisans/" data-en="Licence agreement">Lisans sözleşmesi</a><a href="/robomimar/gizlilik/" data-en="Privacy">Gizlilik</a></nav>
+  </main>
+</body>
+</html>

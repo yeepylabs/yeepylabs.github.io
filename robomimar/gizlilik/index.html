@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title data-en="Privacy · RoboMimar">Gizlilik · RoboMimar</title>
+  <meta name="theme-color" content="#efe6d6">
+  <link rel="canonical" href="https://yeepylabs.com/robomimar/gizlilik/">
+  <link rel="icon" href="/assets/img/simge.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/ortak.css">
+  <link rel="stylesheet" href="/assets/css/belge.css">
+  <script type="module" src="/assets/js/dil.js" blocking="render"></script>
+  <script type="module">
+    const b = document.querySelector('.dil'), ad = document.querySelector('title'), kok = document.documentElement;
+    const yaz = () => { b.textContent = kok.lang === 'en' ? 'TR' : 'EN'; b.ariaLabel = kok.lang === 'en' ? 'Türkçeye geç' : 'Switch to English'; };
+    b.addEventListener('click', () => {
+      kok.lang = kok.lang === 'en' ? 'tr' : 'en'; yaz(); ad.textContent = ad.dataset[kok.lang];
+      for (const a of document.querySelectorAll('[data-en]:not(title)')) { a.dataset.tr ??= a.textContent; a.textContent = a.dataset[kok.lang]; }
+      try { localStorage.setItem('dil', kok.lang); } catch { /* private window */ }
+    });
+    yaz();
+  </script>
+</head>
+<body>
+  <header class="belge-ust"><a href="/robomimar/">RoboMimar</a><button type="button" class="dil">EN</button></header>
+  <main class="belge">
+<article lang="tr">
+<h1>RoboMimar Gizlilik Metni</h1>
+<p class="yururluk">Yürürlük: 2026-12-25</p>
+<p>Veri sorumlusu: Yiğit Kalaycıoğlu (yeepylabs@gmail.com).</p>
+<p>RoboMimar'da kullanıcı hesabı, reklam ve kullanım takibi yoktur. Projeleriniz bilgisayarınızda kalır.</p>
+<h2>Programın ağ üzerinden gönderdikleri</h2>
+<ul>
+<li>Deneme: program, etkin bir lisans yokken her açılışta (deneme süresince ve sonrasında) ve yanıt alınamadıysa kaydetmek, render almak veya dışa aktarmak istediğinizde yeniden, Windows kurulumunuzun bir kimliğini ve rastgele bir sayıyı RoboMimar'ın lisans sunucusuna gönderir. Sunucu, satıcı adına Cloudflare'de (cloudflare.com) çalışır. Kimlik, geri çevrilemeyen bir özettir (hash); adınızı veya dosyalarınızı içermez. Sunucu onu denemenin başladığı tarihle birlikte saklar; rastgele sayıyı ve sonraki açılışların zamanını saklamaz.</li>
+<li>Lisans (yalnızca anahtar etkinleştirirseniz): lisans anahtarınız, bilgisayarınızın adı ve aynı kimlik, etkinleştirirken, anahtarı denetlemek için yaklaşık 14 günde bir ve lisansı bilgisayardan kaldırırken lisans sunucusuna gider. Sunucu anahtarı ve bilgisayar adını Polar'a (polar.sh) iletir; anahtarın özetini, kimliği ve Polar'ın etkinleştirme numarasını saklar, anahtarın kendisini ve bilgisayar adını saklamaz.</li>
+<li>Satın alma: lisansı satan taraf Polar'dır (merchant of record). Ödeme sırasında girdiklerinizi (ad, e-posta, ödeme bilgisi) Polar kendi gizlilik politikasına göre toplar; satıcı e-postanızı ve siparişinizi Polar'da görür.</li>
+<li>Güncelleme denetimi: &quot;güncellemeleri denetle&quot; açıkken (varsayılan; Yardım menüsünden kapatılır) program açıldıktan sonra GitHub'a (github.com) yeni sürüm sorar.</li>
+<li>Render motoru: ilk gerektiğinde Blender download.blender.org adresinden indirilir.</li>
+<li>Yapay zekâ asistanı (yalnızca kullanırsanız): program, bilgisayarınızda sizin kurup giriş yaptığınız Claude Code'u çalıştırır. Yazdıklarınız, eklediğiniz görseller ve asistanın modelinizden okuduğu bilgiler Claude Code tarafından, Anthropic ile sözleşmeniz kapsamında Anthropic'e gönderilir. Paneli açtığınızda program ayrıca günde yaklaşık bir kez &quot;claude update&quot; çalıştırır. RoboMimar giriş bilgilerinizi hiç istemez ve okumaz.</li>
+</ul>
+<p>Her internet bağlantısında olduğu gibi bu hizmetler IP adresinizi görür; sunucuları başka ülkelerde olabilir. Lisans sunucusu adresi yalnızca aynı anda çok fazla isteği reddetmek için kullanır ve saklamaz.</p>
+<h2>Lisans sunucusu verileri ne kadar saklar</h2>
+<p>RoboMimar sunulduğu sürece: deneme her bilgisayara bir kez verilir ve bir anahtar 2 bilgisayarı kapsar.</p>
+<h2>Bilgisayarınızda kalanlar</h2>
+<p>Ayarlar, otomatik kayıt ve kurtarma kopyaları, lisans dosyası, son render'lar, içe aktarılan modeller, görseller ve gökyüzleri, indirilen render motoru ve Claude Code bağlantısı için yerel erişim anahtarı (yalnızca kendi bilgisayarınızda dinlenir); hepsi programın veri klasöründedir.</p>
+<p>Hata kayıtları ve çökme dökümleri de aynı yerde tutulur ve program bunları hiç göndermez. Yardım → &quot;Sorun bildir&quot;, kayıtları ve bilgisayarınızla ilgili bilgileri (sürümler, işlemci, bellek, ekran kartı) dosya yolları, kullanıcı ve bilgisayar adı temizlenmiş olarak bir zip dosyasına kaydeder; içeriğini görür, satıcıya e-postayla gönderip göndermeyeceğinize siz karar verirsiniz. Gönderdikleriniz yalnızca sorununuzu çözmek için kullanılır.</p>
+<h2>Hukuki sebep ve haklarınız</h2>
+<p>Deneme ve lisans verisi sizinle sözleşmenin ifası için; güncelleme denetimi ve indirme, programın çalışır kalmasındaki meşru menfaat için işlenir. 6698 sayılı KVKK'nın 11. maddesi ve AB'de GDPR uyarınca hakkınızda ne tutulduğunu sorabilir, düzeltilmesini veya silinmesini isteyebilir, işlenmesine itiraz edebilir ve kişisel verileri koruma kurumuna şikâyette bulunabilirsiniz. Başvuru: yeepylabs@gmail.com.</p>
+</article>
+<article lang="en">
+<h1>RoboMimar Privacy Notice</h1>
+<p class="yururluk">Effective: 2026-12-25</p>
+<p>Data controller: Yiğit Kalaycıoğlu (yeepylabs@gmail.com).</p>
+<p>RoboMimar has no user account, no advertising and no usage tracking. Your projects stay on your computer.</p>
+<h2>What the program sends over the network</h2>
+<ul>
+<li>Trial: each time the program starts without an active licence, during the trial and after it, and again when you want to save, render or export while there was no answer, it sends an identifier of your Windows installation and a random number to RoboMimar's licence server, which runs at Cloudflare (cloudflare.com) on behalf of the seller. The identifier is a one-way hash that does not contain your name or your files. The server keeps it together with the date on which the trial began; it does not keep the random number or the times of the later starts.</li>
+<li>Licence (only if you activate a key): your licence key, your computer's name and the same identifier go to the licence server when you activate, about every 14 days to check the key, and when you remove the licence from the computer. The server passes the key and the computer's name on to Polar (polar.sh). It keeps a hash of the key, the identifier and Polar's number of the activation, but neither the key nor the name.</li>
+<li>Purchase: Polar sells the licence as merchant of record. What you enter when you pay (name, e-mail, payment data) is collected by Polar under its own privacy policy, and the seller can see your e-mail and order in Polar.</li>
+<li>Update check: when &quot;check for updates&quot; is on (the default; turn it off in the Help menu), the program asks GitHub (github.com) for a newer version after it starts.</li>
+<li>Render engine: the first time it is needed, Blender is downloaded from download.blender.org.</li>
+<li>AI assistant (only if you use it): the program runs Claude Code on your computer, which you installed and signed in to. Your messages, the pictures you attach and the information about your model that the assistant reads are sent to Anthropic by Claude Code, under your agreement with Anthropic. The program also runs &quot;claude update&quot; about once a day when you open the panel. RoboMimar never asks for or reads your sign-in details.</li>
+</ul>
+<p>As with any internet connection, these services see your IP address, and their servers may be in other countries. The licence server uses the address only to refuse too many requests at once and does not store it.</p>
+<h2>How long the licence server keeps its data</h2>
+<p>As long as RoboMimar is offered: a trial is given once per computer, and a key covers 2 computers.</p>
+<h2>What stays on your computer</h2>
+<p>Settings, autosave and recovery copies, the licence file, recent renders, imported models, images and skies, the downloaded render engine and a local access key for the connection with Claude Code (listening only on your own computer), all in the program's data folder.</p>
+<p>Error logs and crash dumps are kept there too and are never sent by the program. Help → &quot;Report a problem&quot; saves the logs and information about your computer (versions, processor, memory, graphics card) in a zip file, with file paths, user and computer name removed; you see its contents and decide whether to e-mail it to the seller. What you send is used only to solve your problem.</p>
+<h2>Legal basis and your rights</h2>
+<p>The trial and licence data is processed to perform the contract with you; the update check and download are processed in the legitimate interest of keeping the program working. Under the Turkish Personal Data Protection Law (KVKK, article 11) and, in the EU, the GDPR, you may ask what is held about you, have it corrected or deleted, object to its processing and complain to your data protection authority. Write to yeepylabs@gmail.com.</p>
+</article>
+    <nav><a href="/robomimar/lisans/" data-en="Licence agreement">Lisans sözleşmesi</a><a href="/robomimar/iade/" data-en="Refund policy">İade koşulları</a></nav>
+  </main>
+</body>
+</html>
