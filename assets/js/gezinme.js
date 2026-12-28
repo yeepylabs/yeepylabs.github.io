@@ -243,18 +243,30 @@ function topla() {
     // on a phone the building of a world can hold up a tap for 400 ms: whoever only passes through goes on without it
     if (DOKUNMATIK && !bu.yollar && onceki) await new Promise((ok) => setTimeout(ok, 1000));
     for (const yol of liste) { if (gecis || simdi !== bu || simdi.hal !== hal) return; await onden(yol); await boyat(yol); }
+    if (tumu || DOKUNMATIK) for (const s of tumu ? [bu, ...liste.map((yol) => sayfalar.get(yol))] : [bu]) { await filmeIsin(s); if (gecis || simdi !== bu) return; }
     if (DOKUNMATIK) sakla('yuk', '');
-    if (DOKUNMATIK && !bu.yollar) await filmeIsin(bu);
   });
 }
 
-/** What only shows up later in a film is drawn once ahead of time, hidden: a phone takes 80-160 ms for the first time. */
+/**
+ * What only shows up later in the film of a page is drawn once ahead of time, hidden: three.js hands a shape to the card when it is
+ * first seen, and a phone takes 80-160 ms for that. Afterwards the world is back in the state it was in.
+ */
 async function filmeIsin(s) {
-  const d = s.dunya; if (!d?.film || d.filmeIsindi) return;
+  const d = s?.dunya, bu = simdi; if (!d?.film || d.filmeIsindi) return;
   for (let i = d.isinan ?? 0; i < s.haller.length - 1; i = ++d.isinan) {
-    d.isinan = i; await new Promise((ok) => setTimeout(ok, 150)); await nefes();
-    if (gecis || dilde || simdi !== s || film.degisiyor() || film.dokunuluyor()) return; // goes on from here when the film rests again
-    isindir(true); gizli(() => { const ek = d.film(i, i + 1, 0.5, r); d.duran = null; dur(r, d, ek); d.film(i, i + 1, 0.9, r); d.duran = null; dur(r, d); isindir(false); d.duran = null; });
+    d.isinan = i; if (!perdeCiz) await new Promise((ok) => setTimeout(ok, 150)); await nefes();
+    if (aciliyor || s.dunya !== d || sayfalar.get(s.yol) !== s) return;
+    if (!perdeCiz && (gecis || dilde || simdi !== bu || (DOKUNMATIK ? film.degisiyor() : film.oynuyor()) || film.dokunuluyor())) return; // goes on from here when the film rests again
+    gizli(() => {
+      const k = s.hal, say = (a, b, t) => { const ek = d.film(a, b, t, r); d.duran = null; return ek; };
+      const disarida = []; d.sahne.traverse((o) => { if (o.frustumCulled) { o.frustumCulled = false; disarida.push(o); } }); // also what only passes through the picture between these moments
+      isindir(true); for (const t of [0.5, 0.9]) dur(r, d, say(i, i + 1, t)); isindir(false);
+      for (const o of disarida) o.frustumCulled = true;
+      if (k < s.haller.length - 1) say(k, k + 1, 0.05); // the lamp of StandBy+ belongs to the film there: it is set at once, and does not come on again by itself
+      const ek = say(k, k, 0); if (i === s.haller.length - 2) dur(r, d, ek); // also as it is at rest
+      d.duran = null;
+    });
   }
   d.filmeIsindi = true;
 }
@@ -432,11 +444,11 @@ const perde = document.querySelector('.acilis'), harfler = [...(perde?.querySele
 /** `x`: how much is loaded, 0 … 1. */
 const ilerledi = (x) => harfler.forEach((h, i) => { h.style.opacity = 0.16 + 0.84 * Math.min(1, Math.max(0, x * harfler.length - i)); });
 
-/** Everything the site can show, the nearest first and one after the other: worlds share the settings of the one renderer. */
+/** Everything the site can show, the nearest first and one after the other: worlds share the settings of the one renderer. First every page, then every stop of their films. */
 async function hepsiniYukle() {
   const ev = sayfa('/'); await ev.tanim; const urunler = ev.yollar.slice(1, -1), bu = urunler.indexOf(simdi.yol), uzak = (yol) => { const n = urunler.indexOf(yol) - bu; return n > 0 ? n - 0.5 : -n; };
-  const liste = ['/', ...urunler.sort((a, b) => uzak(a) - uzak(b))].filter((yol) => yol !== simdi.yol), adim = 1 + 2 * liste.length; let n = 1; ilerledi(n / adim);
-  for (const yol of liste) for (const is of [() => sayfa(yol).hazir, () => onden(yol)]) {
+  const liste = ['/', ...urunler.sort((a, b) => uzak(a) - uzak(b))].filter((yol) => yol !== simdi.yol), isler = [() => filmeIsin(simdi), ...liste.flatMap((yol) => [() => sayfa(yol).hazir, () => onden(yol)]), ...liste.map((yol) => () => filmeIsin(sayfalar.get(yol)))], adim = 1 + isler.length; let n = 1; ilerledi(n / adim);
+  for (const is of isler) {
     if (!perdeCiz || aciliyor) return; // time is up: `topla` goes on
     await is().catch(() => {}); if (perdeCiz && !aciliyor) ilerledi(++n / adim); // a world that did not come is asked for again when it is needed
   }
