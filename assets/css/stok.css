@@ -7,8 +7,8 @@ html:has(> body > main[data-dunya=stok]) { background: #eef0ec; }
   .yazi.hal h2 { font-size: clamp(2.75rem, 5vw, 5.5rem); line-height: 1; margin-bottom: 1.25rem; } /* the scenes of the film */
   .eylem { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; }
   .sol .eylem { width: 24rem; max-width: 100%; }
-  button.dugme { border: 0; font: inherit; font-weight: 600; line-height: 1.25; cursor: pointer; }
-  button.dugme:focus-visible { outline: 2px solid currentcolor; outline-offset: 4px; }
+  & button.dugme { border: 0; font: inherit; font-weight: 600; line-height: 1.25; cursor: pointer; } /* `&`: Safari before 17.2 needs it in front of a letter */
+  & button.dugme:focus-visible { outline: 2px solid currentcolor; outline-offset: 4px; }
   .bilgi :is(th, td):not(:first-child) { width: 6.75rem; }
   .bilgi :is(th, td):last-child { width: 4.5rem; }
   /* the parts search: the warehouse goes dark, only the carton stays in the light */
@@ -26,7 +26,7 @@ html:has(> body > main[data-dunya=stok]) { background: #eef0ec; }
   .okunan span:last-child { text-align: right; }
   @media (max-width: 760px), (max-aspect-ratio: 1/1) {
     .sol { width: auto; right: var(--bosluk); top: 4.75rem; } .sol p { width: auto; padding: 0; font-size: 1.0625rem; margin-bottom: 1rem; }
-    .okunan { right: var(--bosluk); bottom: 4rem; width: auto; font-size: 0.9375rem; li { padding: 0.4rem 0; } li:first-child { font-size: 1.0625rem; } }
+    .okunan { right: var(--bosluk); bottom: 4rem; width: auto; font-size: 0.9375rem; & li { padding: 0.4rem 0; } & li:first-child { font-size: 1.0625rem; } }
     .adres { bottom: 4.5rem; } .duraklar a { font-size: 0.8125rem; }
     .bilgi :is(th, td):not(:first-child) { width: 5.5rem; } .bilgi :is(th, td):last-child { width: 3.5rem; }
   }

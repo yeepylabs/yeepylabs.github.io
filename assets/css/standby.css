@@ -11,7 +11,7 @@ html:has(> body > main[data-dunya=standby]) { background: #000; }
   .eylem { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
   /* plain boxes only: the first gradient or inset shadow of a page freezes the graphics process for about 80 ms */
   .lamba { position: relative; min-height: 2.75rem; padding: 0 3.375rem 0 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 500; cursor: pointer; }
-  .lamba::before, .lamba::after { content: '' / ''; position: absolute; top: 50%; border-radius: 99px; transition: translate 0.25s, background-color 0.25s, border-color 0.25s; }
+  .lamba::before, .lamba::after { content: ''; content: '' / ''; position: absolute; top: 50%; border-radius: 99px; transition: translate 0.25s, background-color 0.25s, border-color 0.25s; }
   .lamba::before { right: 0; width: 2.625rem; height: 1.5rem; margin-top: -0.75rem; border: 1.5px solid var(--dugme); background: var(--dugme); }
   .lamba::after { right: 0.1875rem; width: 1.125rem; height: 1.125rem; margin-top: -0.5625rem; background: var(--dugme-yazi); }
   .lamba[aria-checked=false]::before { border-color: currentcolor; background: transparent; }

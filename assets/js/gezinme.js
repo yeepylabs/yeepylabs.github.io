@@ -1,6 +1,6 @@
 // Links, history and loading. Every page works on its own; with this file the change from one to the next is one continuous move.
 import * as THREE from 'three';
-import { agir, agirDunya, bekleyis, DOKUNMATIK, dokulariYukle, dunyaKur, dunyaSil, hizla, isindir, motor, nefes, nefesteBekle, netlestir, olcKare, parla, sabitMi, soluk, tart, tekTek, zayif } from './cekirdek.js';
+import { agir, agirDunya, bekleyis, DOKUNMATIK, dokulariYukle, dunyaKur, dunyaSil, GECISTE, hizla, isindir, motor, nefes, nefesteBekle, netlestir, olcKare, parla, sabitMi, soluk, tart, tekTek, zayif } from './cekirdek.js';
 import { BEKLE, ciz, dur, isikGecir, maskeDerle, temizle, yazi, yaziDur, yaziHazirla, yaziKal } from './gecis.js';
 import { cevir, degistir, dil, dondur, hazirla, isit } from './dil.js';
 import * as film from './film.js';
@@ -12,7 +12,15 @@ const yolu = (u) => new URL(u, location.href).pathname.replace(/index\.html$/, '
 
 /** No 3D here (or its files did not come): the plain page with all its text, as without JavaScript. */
 const yalin = () => { document.querySelector('link[href$="yalin.css"]').media = 'all'; };
-let r; try { r = motor(); } catch (e) { yalin(); throw e; }
+/** The time the card was last taken away, kept for this tab; `sade`: it happened twice within a minute, the plain page comes next. */
+const kayip = (x) => { try { const y = sessionStorage.getItem('kayip'); if (x !== undefined) sessionStorage.setItem('kayip', x); return y; } catch { return null; } };
+let r; try { if (kayip() === 'sade') { kayip(''); throw new Error('3D was lost twice'); } r = motor(); } catch (e) { yalin(); throw e; }
+// Safari takes the card away from a page in the background, and everything on it is gone: the page is opened anew at the same stop, once it is seen
+r.domElement.addEventListener('webglcontextlost', () => {
+  const n = Date.now(), son = Number(kayip()); kayip(son && n - son < 60000 ? 'sade' : n);
+  const ac = () => { const id = !gecis && !simdi?.yollar && simdi?.haller?.[simdi.hal]?.id; if (id) history.replaceState(history.state, '', '#' + id); location.reload(); };
+  if (document.hidden) document.addEventListener('visibilitychange', ac, { once: true }); else ac();
+});
 // path -> { yol, bicim, main, baslik, renk, dunya, hazir } and, for a page with a film, haller (the elements of its states), hal
 // (the state on screen) and on the home page yollar (the product whose world a state shows, in order)
 const sayfalar = new Map();
@@ -264,7 +272,7 @@ async function git(yol, ters, hal = 0) {
       Object.assign(gelen, { dunya: dunyali.dunya, main: kat(hedef).main }); if (hedef.yollar) dunyali.dunya.yak?.(); // the home page has no lamp switch
       yanina(hedef, ters); hedef.main.style.visibility = '';
     }).catch(cik);
-    let once = performance.now(); hizla();
+    let once = performance.now(); agirDunya(GECISTE); hizla();
     const adim = (simdiki) => {
       const dt = Math.min(0.05, (simdiki - once) / 1000); olcKare(simdiki - once); once = simdiki;
       ilerle(g, dt);
@@ -369,9 +377,10 @@ const birakAday = () => { if (aday && aday !== simdi && gecis?.hedef !== aday) {
 if (DOKUNMATIK) {
   addEventListener('touchstart', (e) => {
     if (gecis || dilde || !simdi.dunya || !simdi.haller.length || e.touches.length > 1) return;
-    if (durgun()) { hizla(); yenile(); }
     const l = icLink(e), k = film.durum(), a = !l && !simdi.yollar && simdi.main.querySelector(k === simdi.haller.length - 1 ? '[rel=next]' : k === 0 ? '[rel=prev]' : 'none');
-    const yol = l ? l.yol : a ? yolu(a.href) : k === 0 && !simdi.yollar ? '/' : null, s = yol !== simdi.yol && sayfalar.get(yol); if (!s?.dunya || !s.main) return;
+    const yol = l ? l.yol : a ? yolu(a.href) : k === 0 && !simdi.yollar ? '/' : null, s = yol !== simdi.yol && sayfalar.get(yol);
+    if (durgun()) { agirDunya(yol && yol !== simdi.yol ? GECISTE : simdi.yollar ? null : simdi.dunya); hizla(); yenile(); }
+    if (!s?.dunya || !s.main) return;
     birakAday(); aday = s; if (!s.main.isConnected) { s.main.style.visibility = 'hidden'; yanina(s, l ? l.a.rel === 'prev' || yol === '/' || l.a.dataset.ters === '1' : k === 0); }
   }, { passive: true });
   for (const ad of ['touchend', 'touchcancel']) addEventListener(ad, () => setTimeout(birakAday, 600), { passive: true });

@@ -20,13 +20,14 @@ let oranSimdi = TAM_ORAN, kademe = 0, bekleyen = 0, enKisa = 50, kare = 0, gec =
 // a move that starts before the card of a touch device has been weighed (`tart`): the step of the last visit, the middle one on the first
 if (DOKUNMATIK) try { sanilan = Math.min(KADEMELER.length - 1, +(localStorage.getItem('kademe') ?? 2) || 0); } catch { sanilan = 2; }
 let ekBasamak = 0;
-/** The page on screen shows a world that asks more of the card than the others (its `iner`): a weak phone draws it one step further down. */
+/** What comes next asks more of the card: a world with an `iner`, or `GECISTE`, a move between two pages. A weak phone draws it one step further down. */
 export const agirDunya = (d) => { ekBasamak = d?.iner ?? 0; };
+export const GECISTE = { iner: 1 };
 const ogrenilen = () => Math.max(kademe, sanilan);
-const basamak = () => { const k = ogrenilen(); return k > 1 ? Math.min(k + ekBasamak, KADEMELER.length - 1) : k; };
+const basamak = (ek = ekBasamak) => { const k = ogrenilen(); return k > 1 ? Math.min(k + ek, KADEMELER.length - 1) : k; };
 export const oran = () => oranSimdi;
-/** The ratio the next move will be drawn in. */
-export const hareketOrani = () => Math.min(KADEMELER[basamak()], TAM_ORAN);
+/** The ratio the next movement will be drawn in; with `GECISTE.iner`, that of a move between two pages. */
+export const hareketOrani = (ek) => Math.min(KADEMELER[basamak(ek)], TAM_ORAN);
 /** The time between two frames of a moving picture. */
 export function olcKare(ms) { if (ms <= 0) return; enKisa = Math.max(6, Math.min(enKisa, ms)); kare++; if (ms > enKisa * 1.6) gec++; if (ms > 25) cokGec++; }
 /** To step `k` or further down. Below 1.5x a phone only goes (`COK`) when it misses 60 frames a second. What was learnt holds until the tab is closed. */

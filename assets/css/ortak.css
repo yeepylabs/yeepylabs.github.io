@@ -8,7 +8,9 @@
    The bar is hidden, it would make the window narrower on some pages and wider on others; .duraklar or .konum shows the place
    instead. Phones: the picture fills the window without the address bar (lvh), the text stays inside the smaller one (svh). */
 html { min-height: 100%; scrollbar-width: none; -webkit-text-size-adjust: 100%; }
-html::after { content: '' / ''; display: block; height: var(--film, 0px); }
+html::-webkit-scrollbar { display: none; } /* Safari before 18.2 */
+/* `content` twice: Safari before 17.4 does not know the empty spoken text after the slash and would drop the whole line */
+html::after { content: ''; content: '' / ''; display: block; height: var(--film, 0px); }
 body { position: sticky; top: min(0px, 100svh - 600px); min-height: max(100lvh, 600px); margin: 0; font: 400 1.0625rem/1.5 var(--metin); -webkit-font-smoothing: antialiased; }
 h1, h2, p, ul, ol { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
@@ -28,11 +30,12 @@ a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-r
 .hal:not(.acik) { visibility: hidden; }
 /* The map (harita.js): one row per place. The mark is the length of a row's line, so it moves as the film does; the margin
    keeps the names still meanwhile. The colours are those of the page on screen (data-dunya). */
-.harita { --yazi: #ece8e0; --zemin: #060607; position: fixed; z-index: 3; right: 0.375rem; top: 50svh; translate: 0 -50%; display: grid; justify-items: end; padding: 0.5rem 0.5rem 0.5rem 0.625rem; border-radius: 0.625rem; background: color-mix(in srgb, var(--zemin) 72%, transparent); color: var(--yazi); font: 500 0.8125rem/1.25 var(--metin); touch-action: none; user-select: none; -webkit-user-select: none; transition: color 0.4s, background-color 0.4s; }
+.harita { --yazi: #ece8e0; --zemin: #060607; position: fixed; z-index: 3; right: max(0.375rem, env(safe-area-inset-right, 0px)); top: 50svh; translate: 0 -50%; display: grid; justify-items: end; padding: 0.5rem 0.5rem 0.5rem 0.625rem; border-radius: 0.625rem; background: color-mix(in srgb, var(--zemin) 72%, transparent); color: var(--yazi); font: 500 0.8125rem/1.25 var(--metin); touch-action: none; user-select: none; -webkit-user-select: none; transition: color 0.4s, background-color 0.4s; }
 .harita div { display: grid; justify-items: end; }
 .harita a { display: flex; align-items: center; justify-content: flex-end; min-height: 1.625rem; opacity: calc(0.62 + 0.38 * var(--o, 0)); }
-.harita a:hover, .harita a.ustunde { opacity: 1; }
-.harita a::after { content: '' / ''; width: calc(0.5rem + 0.875rem * var(--o, 0)); margin-left: calc(0.5rem + 0.875rem * (1 - var(--o, 0))); height: 2px; border-radius: 1px; background: currentcolor; }
+.harita a.ustunde { opacity: 1; }
+@media (hover: hover) { .harita a:hover { opacity: 1; } } /* a finger would leave it lit */
+.harita a::after { content: ''; content: '' / ''; width: calc(0.5rem + 0.875rem * var(--o, 0)); margin-left: calc(0.5rem + 0.875rem * (1 - var(--o, 0))); height: 2px; border-radius: 1px; background: currentcolor; }
 .harita span { white-space: nowrap; }
 .harita .durak { font-weight: 400; font-size: 0.75rem; min-height: 1.375rem; }
 .harita .duraklari { grid-template-rows: 0fr; transition: grid-template-rows 0.6s; }
@@ -40,7 +43,7 @@ a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-r
 .harita .grup.acik .duraklari { grid-template-rows: 1fr; }
 .harita .grup.acik .duraklari > div { visibility: visible; }
 /* room for the names beside the text on the right */
-@media (min-width: 761px) and (min-aspect-ratio: 1001/1000) { :root { --harita: calc(7rem - var(--bosluk)); } }
+@media (min-width: 761px) and (min-aspect-ratio: 1001/1000) { :root { --harita: calc(7rem + env(safe-area-inset-right, 0px) - var(--bosluk)); } }
 .ust, .yazi { position: absolute; }
 .ust { inset: 0 0 auto; display: flex; justify-content: space-between; align-items: baseline; gap: 2rem; padding: 1.75rem var(--bosluk); font-size: 1rem; }
 .ust-ad { font-size: 1.1875rem; font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
@@ -50,10 +53,10 @@ a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-r
 .ust-ad + .dil { margin-left: auto; } /* a header without links */
 .dil:focus-visible { outline: 2px solid currentColor; border-radius: 4px; }
 .ust nav a { opacity: 0.72; padding: 0.25rem 0; }
-.ust nav a:hover { opacity: 1; }
-.ust nav [rel=prev]::before { content: '← ' / ''; }
-.ust nav [rel=next]::after { content: ' →' / ''; }
-:root { --metin: -apple-system, 'Inter', sans-serif; --bosluk:clamp(1.25rem, 3.4vw, 3.5rem); }
+@media (hover: hover) { .ust nav a:hover { opacity: 1; } }
+.ust nav [rel=prev]::before { content: '← '; content: '← ' / ''; }
+.ust nav [rel=next]::after { content: ' →'; content: ' →' / ''; }
+:root { --metin: -apple-system, 'Inter', sans-serif; --bosluk: max(clamp(1.25rem, 3.4vw, 3.5rem), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); }
 
 .dugme { display: inline-block; padding: 0.875rem 1.5rem; border-radius: var(--kose, 999px); background: var(--dugme); color: var(--dugme-yazi); font-weight: 600; line-height: 1.25; white-space: nowrap; }
 .durum { font-weight: 500; }
@@ -66,9 +69,10 @@ a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-r
 .sar input:focus-visible { outline: 2px solid currentcolor; outline-offset: 4px; border-radius: 4px; }
 
 /* The stops of a product's film. Equal columns, so the mark only has to move by its own width (film.js), in every language. */
-.duraklar { position: absolute; inset: auto 0 1rem; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: min(100% - 2 * var(--bosluk), 32rem); margin: 0 auto; color: var(--yazi); border-top: 1px solid color-mix(in srgb, currentcolor 25%, transparent); }
+.duraklar { position: absolute; inset: auto 0 max(1rem, env(safe-area-inset-bottom, 0px)); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: min(100% - 2 * var(--bosluk), 32rem); margin: 0 auto; color: var(--yazi); border-top: 1px solid color-mix(in srgb, currentcolor 25%, transparent); }
 .duraklar a { padding: 0.625rem 0; font-size: 0.9375rem; font-variant-numeric: tabular-nums; text-align: center; opacity: 0.72; transition: opacity 0.2s; }
-.duraklar a:is(:hover, [aria-current]) { opacity: 1; }
+.duraklar a[aria-current] { opacity: 1; }
+@media (hover: hover) { .duraklar a:hover { opacity: 1; } }
 .duraklar i { position: absolute; top: -1.5px; left: 0; width: calc(100% / var(--n, 6)); height: 2px; background: currentcolor; }
 
 /* The last stop: everything one needs to know, on one screen, beside the object. */
@@ -95,10 +99,10 @@ a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-r
   .dil { margin-left: auto; }
   .duraklar a { font-size: 0.875rem; }
   /* only the lines; the names open with a tap or a drag */
-  .harita { right: 0; padding-right: 0.25rem; }
+  .harita { right: env(safe-area-inset-right, 0px); padding-right: 0.25rem; }
   .harita a { min-height: 1.375rem; }
   .harita span { max-width: 0; overflow: hidden; opacity: 0; transition: max-width 0.3s, opacity 0.3s; }
   .harita a::after { width: calc(0.25rem + 0.5rem * var(--o, 0)); margin-left: calc(0.25rem + 0.5rem * (1 - var(--o, 0))); }
   .harita:not(.acik, .tutuldu, :focus-within) { background: transparent; }
-  .harita:is(.acik, .tutuldu, :focus-within) { background: var(--zemin); span { max-width: 8rem; opacity: 1; } }
+  .harita:is(.acik, .tutuldu, :focus-within) { background: var(--zemin); & span { max-width: 8rem; opacity: 1; } } /* `&`: Safari before 17.2 needs it in front of a letter */
 }

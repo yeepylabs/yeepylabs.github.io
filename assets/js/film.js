@@ -186,10 +186,15 @@ addEventListener('wheel', (e) => {
   const d = Math.sign(e.deltaY), a = Math.abs(e.deltaY), n = e.timeStamp; parmakla = false;
   if (e.deltaMode || (a >= 40 && e.wheelDeltaY % 120 === 0)) { centik(d, n); return; } // a mouse
   if (n - ped.zaman > ARA || d !== ped.yon || (ped.oldu && n - ped.ilk > 500 && a > 20 && a > 3 * ped.onceki)) ped = { ilk: n, yon: d, toplam: 0, oldu: false, kenarda: kenarda(Math.round(yer)) };
-  ped.zaman = n; ped.onceki = a; ped.toplam += a;
-  if (ped.oldu || ped.toplam < YETER) return;
-  ped.oldu = true; const k = Math.round(yer) + d; if ((k >= 0 && k <= film.son) || ped.kenarda) gotur(k);
+  if (ped.toplam) ped.sik = Math.min(ped.sik ?? ARA, n - ped.zaman);
+  ped.zaman = n; ped.onceki = a; ped.toplam += a; clearTimeout(tekCentik);
+  if (ped.oldu) return;
+  if (ped.toplam >= YETER) { pedle(d); return; }
+  // a slow notch of a mouse on a Mac is 4 pixels and nothing after it, while a pad sends a step every 8-17 ms
+  if (MAC && ped.toplam >= 3 && (ped.sik ?? ARA) > 30) tekCentik = setTimeout(() => { if (film && !acele && !atla) pedle(d); }, ARA);
 }, { passive: false });
+const MAC = /Mac/.test(navigator.platform); let tekCentik = 0;
+function pedle(d) { ped.oldu = true; const k = Math.round(yer) + d; if ((k >= 0 && k <= film.son) || ped.kenarda) gotur(k); }
 
 // ---- swipes. The scroll position still holds the place, so the loop reads a finger like everything else.
 /** The furthest a swipe may lead: the state after the next one that is on screen. */
@@ -208,6 +213,8 @@ addEventListener('touchstart', (e) => {
   parmak = null; if (!film || acele || atla || e.touches.length > 1 || e.target.closest?.('input, .harita')) return;
   const t = e.touches[0], bas = Math.round(scrollY / boy()); parmak = { x: t.clientX, y: t.clientY, bas, kenarda: kenarda(bas), tuttu: false, yol: 0, uc: 0 };
 }, { passive: true });
+// there from the start: Safari does not ask a listener that is only added while the finger is already down, and would pull the page along
+addEventListener('touchmove', (e) => { if (film && parmak && e.cancelable) e.preventDefault(); }, { passive: false });
 function oynadi(e) {
   if (e.currentTarget !== e.target || !film || !parmak) return; // an outer element of an earlier touch hears it too: once is enough
   if (e.cancelable) e.preventDefault(); // the browser must not take the movement over

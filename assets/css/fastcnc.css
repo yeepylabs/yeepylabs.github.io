@@ -18,7 +18,9 @@ html:has(> body > main[data-dunya=fastcnc]) { background: #7f868d; }
     .sol { width: auto; right: var(--bosluk); top: 4.75rem; } .sol p { font-size: 1.0625rem; } .sol .sar { margin-top: 1rem; }
     .sol:not(.hal), #baslangic { right: auto; width: 57vw; :is(h1, h2) { font-size: min(3.25rem, 13vw); } } /* the tool stands beside it */
     .duraklar a { font-size: 0.8125rem; }
-    /* one block with the stops */
-    #gkod { inset: auto 0 3.375rem; width: min(100% - 2 * var(--bosluk), 32rem); margin: 0 auto; padding: 0.5rem 0.75rem; font-size: 0.75rem; line-height: 1.6; background: #0d1013; color: #ffffffa6; border-radius: 0.25rem 0.25rem 0 0; li:nth-child(-n+4), li:last-child { display: none; } .simdi { margin: 0; padding: 0; } }
+    /* one block with the stops; the rows carry the background, so it comes and goes with them in a move between pages */
+    #gkod { inset: auto 0 3.375rem; width: min(100% - 2 * var(--bosluk), 32rem); margin: 0 auto; font-size: 0.75rem; line-height: 1.25rem; color: #ffffffa6;
+      & li { margin: 0; padding: 0 0.75rem; background: #0d1013; } & li:nth-child(-n+4), & li:last-child { display: none; }
+      & li:nth-child(5) { padding-top: 0.5rem; border-radius: 0.25rem 0.25rem 0 0; } & li:nth-last-child(2) { padding-bottom: 0.5rem; } .simdi { margin: 0; } }
   }
 }

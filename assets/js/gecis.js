@@ -3,7 +3,7 @@
 // What the visitor sees: one calm camera path from the one resting picture to the other. The light of the old world goes down,
 // a long studio strip glides over the object, and the light of the new world comes up behind it, softly, across the window.
 import * as THREE from 'three';
-import { DOKUNMATIK, hafif, hareketOrani, isindir, KAHRAMAN, oran, ORTAM, parla, tuvalBoyu, USTLUK, zayif } from './cekirdek.js';
+import { DOKUNMATIK, GECISTE, hafif, hareketOrani, isindir, KAHRAMAN, oran, ORTAM, parla, tuvalBoyu, USTLUK, zayif } from './cekirdek.js';
 
 const Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 
@@ -58,7 +58,7 @@ export const maskeDerle = (r) => { for (const m of [sondur, birlestir]) { ekran.
 let kopya = null, kopyasi = null; // the texture; the world it shows and the moment, if it may be used once more
 /** A copy of the canvas. `isinma`: a warm-up at rest makes it in the size of the coming move, not of the canvas as it is now. */
 function kopyala(r, isinma) {
-  const c = r.domElement, [w, h] = tuvalBoyu(), width = isinma ? Math.floor(w * hareketOrani()) : c.width, height = isinma ? Math.floor(h * hareketOrani()) : c.height;
+  const c = r.domElement, [w, h] = tuvalBoyu(), o = isinma && hareketOrani(GECISTE.iner), width = isinma ? Math.floor(w * o) : c.width, height = isinma ? Math.floor(h * o) : c.height;
   if (kopya?.image.width !== width || kopya.image.height !== height) { kopya?.dispose(); kopya = new THREE.FramebufferTexture(width, height); }
   r.copyFramebufferToTexture(kopya); return kopya;
 }
