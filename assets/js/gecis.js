@@ -237,7 +237,8 @@ export function yazi(main, k, yol, sabit) {
     const x = Math.min(1, Math.max(0, (k - SIRA * i / Math.max(1, l.length - 1)) / (1 - SIRA))), y = 1 - (1 - x) ** 3;
     if (DOKUNMATIK) { if (x > 0 || canlar.has(el)) canlandir(el, y, yolu(el, yol)); el.style.visibility = x > 0 ? '' : 'hidden'; return; } // a picture for each line that shows, made when it comes
     el.style.opacity = x < 1 ? y.toFixed(4) : '';
-    if (!el.parentNode.classList.contains('arka')) el.style.translate = x < 1 ? `0 ${((1 - y) * yol).toFixed(2)}px` : ''; // the background is placed with it el.style.visibility = x > 0 ? '' : 'hidden';
+    if (!el.parentNode.classList.contains('arka')) el.style.translate = x < 1 ? `0 ${((1 - y) * yol).toFixed(2)}px` : ''; // the background is placed with it
+    el.style.visibility = x > 0 ? '' : 'hidden';
   });
 }
 
