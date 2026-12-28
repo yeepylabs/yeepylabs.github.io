@@ -54,11 +54,13 @@ function konum(n) {
   if (sonraki === l[i]) l[i].style.setProperty('--o', 1);
   else { l[i].style.setProperty('--o', 1 - f); sonraki.style.setProperty('--o', f); }
   // the colours of what is on screen
-  const main = document.querySelector('main'), el = main.querySelector('.hal.acik[data-dunya]') ?? main;
+  const main = document.querySelector('main:not(.gecen)'), el = main.querySelector('.hal.acik[data-dunya]') ?? main;
   nav.dataset.dunya = el.dataset.dunya;
   for (const ad of ['lamba', 'gece']) if (main.dataset[ad] === undefined) delete nav.dataset[ad]; else nav.dataset[ad] = main.dataset[ad];
 }
-addEventListener('yer', (e) => konum(e.detail));
+// a phone paints the map again whenever a line changes its length: there it goes in tenths, half a millimetre in all
+const DOKUNMATIK = matchMedia('(pointer: coarse)').matches;
+addEventListener('yer', (e) => { const n = DOKUNMATIK ? Math.round(e.detail * 10) / 10 : e.detail; if (!DOKUNMATIK || n !== k) konum(n); });
 addEventListener('ciz', () => konum(k)); // the lamp has been switched: other colours
 
 // ---- clicking is what links do anyway. A drag shows the states of this page as it passes them; let go over another page, it goes there.

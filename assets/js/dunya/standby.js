@@ -1,6 +1,6 @@
 // StandBy+ "Gece": bedside table, lamp on, phone on the magnetic stand lighting the wood in front of it.
 import * as THREE from 'three';
-import { darKayma, isikHaritasi,KAHRAMAN, katman, model, perspektif, resim, studyo, telefon } from '../cekirdek.js';
+import { agir, darKayma, isikHaritasi,KAHRAMAN, katman, model, perspektif, resim, soluk, studyo, telefon } from '../cekirdek.js';
 import { dil } from '../dil.js';
 import { ara } from '../gecis.js';
 import { kabinKur } from './kabin.js';
@@ -46,24 +46,25 @@ export async function kur(r, main) {
   // of each picture: the texture of each language that is at hand, and `p`, the share of English on the screen
   const resimler = Object.fromEntries(adlar.map((ad, i) => [ad, { [ilk]: ekranlar[i], p: ilk }]));
   const sahne = new THREE.Scene(); // the black behind it is the page
-  const cevre = studyo(r, [
+  await agir(); const cevre = studyo(r, [
     [5, 4, -1.5, 1, -4, '#b98249', 0.8],
     [1.6, 4, -4.5, 1.5, 3, '#ffb870', 1.1],
     [0.5, 4, 2.6, 2.2, 4, '#9db2e0', 1.3],
     [9, 3, 0, -4, 2, '#5a2e16', 0.55],
   ], '#0b0705');
-  const geceCevre = studyo(r, [ // the window on the right and the red screen
+  await agir(); await soluk(); const geceCevre = studyo(r, [ // the window on the right and the red screen
     [1.4, 5, 5, 1.5, 2, '#a3b6de', 0.5],
     [6, 2, 1, 5, -2, '#a3b6de', 0.05],
     [3, 1.2, 1.5, -1, 4, '#ff2a14', 0.25],
   ], '#010102');
-  const gunCevre = studyo(r, [ // the window on the right by day, and the bright room
+  await agir(); await soluk(); const gunCevre = studyo(r, [ // the window on the right by day, and the bright room
     [1.6, 3.2, 4.4, 1.6, 2, '#fff3e0', 2.4],
     [9, 5, -1, 1, 6, '#cfc5b6', 0.4],
     [9, 4, 0, -4, 2, '#6b4a33', 0.5],
   ], '#2a2622');
   // the light maps are added; the smooth sampling hides 8-bit steps in the dark
   const isik = { lamba: { value: new THREE.Color() }, ekran: { value: new THREE.Color() }, ekranHarita: { value: ekran }, gun: { value: new THREE.Color() }, gunHarita: { value: gunluk }, ay: { value: new THREE.Color() } };
+  const ornek = { value: 12 }; // how often each map is read for one pixel; fewer times while the picture moves on a phone
   const ampul = new THREE.Color(1, 1, 1), yansiyan = [], abajur = new THREE.Box3();
   oda.updateMatrixWorld(true); // the box below is measured in the world
   oda.traverse((o) => {
@@ -86,13 +87,13 @@ export async function kur(r, main) {
     m.lightMap = lamba; m.lightMapIntensity = 0; m.dithering = true;
     if (m.metalness > 0.5) { m.envMap = cevre; m.envMapIntensity = 1; yansiyan.push(m); }
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { uLamba: isik.lamba, uEkran: isik.ekran, uEkranHarita: isik.ekranHarita, uGun: isik.gun, uGunHarita: isik.gunHarita, uAy: isik.ay });
+      Object.assign(s.uniforms, { uLamba: isik.lamba, uEkran: isik.ekran, uEkranHarita: isik.ekranHarita, uGun: isik.gun, uGunHarita: isik.gunHarita, uAy: isik.ay, uOrnek: ornek });
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        uniform vec3 uLamba, uEkran, uGun, uAy; uniform sampler2D uEkranHarita, uGunHarita; ${AY}
+        uniform vec3 uLamba, uEkran, uGun, uAy; uniform sampler2D uEkranHarita, uGunHarita; uniform int uOrnek; ${AY}
         vec3 yumusak(sampler2D h, vec2 uv) {
           vec2 t = 1.0 / vec2(textureSize(h, 0)); vec3 c = vec3(0.0); float a = rand(gl_FragCoord.xy) * 6.2832;
-          for (int i = 0; i < 12; i++) { float q = sqrt((float(i) + 0.5) / 12.0) * 2.2, b = a + float(i) * 2.39996; c += texture2D(h, uv + vec2(cos(b), sin(b)) * q * t).rgb; }
-          return c / 12.0;
+          for (int i = 0; i < uOrnek; i++) { float q = sqrt((float(i) + 0.5) / float(uOrnek)) * 2.2, b = a + float(i) * 2.39996; c += texture2D(h, uv + vec2(cos(b), sin(b)) * q * t).rgb; }
+          return c / float(uOrnek);
         }`).replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
         vec3 lambali = yumusak(lightMap, vLightMapUv);
         irradiance += lambali * uLamba + yumusak(uEkranHarita, vLightMapUv) * uEkran;
@@ -101,7 +102,7 @@ export async function kur(r, main) {
         irradiance += uAy * sqrt(lambali.g) * (0.25 + max(dot(normal, AY), 0.0)) * smoothstep(-0.7, 0.6, -vViewPosition.x);`);
     };
   });
-  sahne.add(oda);
+  sahne.add(oda); await agir(); await soluk();
   const tel = telefon(resimler['panel-2130'][ilk], cevre), { govde, cam, ekran: { material: goster } } = tel.userData;
   yansiyan.push(govde.material, cam.material);
   for (const ad of adlar) goster[`${ad}-${ilk}`] = resimler[ad][ilk]; // kept on the material, so that they are uploaded and disposed of like the first picture
@@ -283,7 +284,7 @@ export async function kur(r, main) {
   };
   main.addEventListener('click', (e) => { if (e.target.closest('.lamba') || uzerinde(e)) cevirLamba(); });
   main.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') main.style.cursor = uzerinde(e) ? 'pointer' : ''; });
-  const d = { sahne, kamera, kadraj, kahraman: { nesne: tel, kutu: new THREE.Vector3(...bicim.kutu) }, yaklas, film, yak, dil: cevirResim, uclar: [0, GECEDE], atik: [cevre, geceCevre, gunCevre, ekran, gunluk, ...kabin.atik] };
+  const d = { sahne, kamera, kadraj, kahraman: { nesne: tel, kutu: new THREE.Vector3(...bicim.kutu) }, yaklas, film, yak, hafif: (k) => { ornek.value = k ? 4 : 12; }, dil: cevirResim, uclar: [0, GECEDE], atik: [cevre, geceCevre, gunCevre, ekran, gunluk, ...kabin.atik] };
   if (new URLSearchParams(location.search).get('lamba') === '0') { secim[0] = hal.lamba = hal.ekran = 0; isle(0); } // ?lamba=0 opens the page in the dark, for checking
   return d;
 }

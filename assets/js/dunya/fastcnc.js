@@ -1,31 +1,29 @@
 // FastCNC+ "Atölye": the real toolpath cuts the billet here, in the browser. Units are millimetres.
 import * as THREE from 'three';
 import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
-import { darKayma, nefes,perspektif, rastgele, studyo } from '../cekirdek.js';
+import { agir, darKayma, nefes,perspektif, rastgele, studyo } from '../cekirdek.js';
 import { ara } from '../gecis.js';
 import { cizgiler, kesimKur, saat } from './kesim.js';
 
 const AN = 0.62;                               // the opening: how far into the last operation
 const HIZ = 55;                                // millimetres of path per second while the cut plays by itself
 
-/** Three-flute end mill, tip at the origin, pointing up. */
-async function freze(R, agiz, boy) {
-  const T = 288, Z = 220, P = [], I = [], tan = Math.tan(38 * Math.PI / 180) / R;
-  for (let j = 0; j <= Z; j++) {
-    const y = agiz * j / Z, cikis = Math.max(0, (y - agiz * 0.82) / (agiz * 0.18));
-    for (let i = 0; i <= T; i++) {
-      const u = (i / T * 3) % 1;
-      let q = u < 0.1 ? 1 : u < 0.16 ? 1 - (u - 0.1) * 1.2 : u < 0.8 ? 0.93 - 0.4 * Math.sin(Math.min(1, (u - 0.16) / 0.5) * Math.PI / 2) ** 1.4 : 0.53 + 0.47 * ((u - 0.8) / 0.2) ** 2.2;
-      q += (1 - q) * cikis * cikis;
-      const a = -(i / T) * Math.PI * 2 + y * tan;
-      P.push(Math.cos(a) * R * q, y, Math.sin(a) * R * q);
-      if (i < T && j < Z) { const c = j * (T + 1) + i; I.push(c, c + T + 1, c + 1, c + 1, c + T + 1, c + T + 2); }
-    }
-    if (j % 74 === 73) await nefes();
-  }
-  const m = P.length / 3; P.push(0, 0.25, 0);
-  for (let i = 0; i < T; i++) I.push(m, i, i + 1);
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); await nefes(); g.computeVertexNormals();
+/** Three-flute end mills, tip at the origin, pointing up, one for each [radius, length of the edge, whole length]; worked out in a worker (`freze.js`). */
+async function frezeler(olculer) {
+  const isci = new Worker('/assets/js/freze.js');
+  try {
+    const gelen = await new Promise((tamam, olmadi) => {
+      const l = []; isci.onerror = () => olmadi(new Error('freze.js'));
+      isci.onmessage = ({ data }) => { l[data.no] = data; if (Object.keys(l).length === olculer.length) tamam(l); };
+      olculer.forEach(([R, agiz], no) => isci.postMessage({ no, R, agiz }));
+    });
+    return olculer.map(([R, agiz, boy], i) => freze(gelen[i], R, agiz, boy));
+  } finally { isci.terminate(); }
+}
+
+function freze({ P, N, I, A }, R, agiz, boy) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setIndex(new THREE.BufferAttribute(I, 1));
+  g.userData = { tam: g.index, az: new THREE.BufferAttribute(A, 1) };
   const metal = new THREE.MeshStandardMaterial({ color: '#8f9298', metalness: 1, roughness: 0.2, side: THREE.DoubleSide });
   const sap = new THREE.Mesh(new THREE.CylinderGeometry(R, R, boy - agiz, 96, 1), metal); sap.position.y = agiz + (boy - agiz) / 2;
   const o = new THREE.Group(); o.add(new THREE.Mesh(g, metal), sap);
@@ -48,6 +46,7 @@ function talas(s, { ortak, sinir: k }, T0, duzlem) {
   const z = rastgele(21), P = [], I = [], S = 40, adet = 620, SON = 90;
   for (let i = 0; i <= S; i++) { const t = i / S, a = t * 5.2, q = 1 + t * 0.5, e = 0.75 * Math.sin(Math.PI * Math.min(1, t * 1.15 + 0.05)) ** 0.5; P.push(Math.cos(a) * q, Math.sin(a) * q, t * 0.9 - e, Math.cos(a) * q * 1.04, Math.sin(a) * q * 1.04, t * 0.9 + e); if (i < S) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
+  g.userData = { tam: g.index, az: new THREE.Uint16BufferAttribute(Array.from({ length: S / 4 }, (_, i) => [0, 1, 8, 1, 9, 8].map((k) => i * 8 + k)).flat(), 1) }; // for a picture that moves on a phone
   const mal = new THREE.MeshStandardMaterial({ color: '#d5d7da', metalness: 1, roughness: 0.28, side: THREE.DoubleSide, clippingPlanes: [duzlem] }), dogum = new Float32Array(adet);
   const m = new THREE.InstancedMesh(g, mal, adet), o = new THREE.Object3D(), bas = s.bas[1];
   for (let i = 0; i < adet; i++) {
@@ -83,13 +82,13 @@ const kis = (x) => Math.min(1, Math.max(0, x)), kar = (a, b, k) => a + (b - a) *
 const sade = matchMedia('(prefers-reduced-motion: reduce)');
 
 export async function kur(r, main) {
-  const [yol, kati] = await Promise.all([fetch('/assets/data/takimyolu.json').then((c) => c.json()), modelAl()]);
-  await nefes(); const em16 = await freze(8, 36, 110); await nefes(); const em12 = await freze(6, 30, 110); await nefes();
+  const [yol, kati, [em16, em12]] = await Promise.all([fetch('/assets/data/takimyolu.json').then((c) => c.json()), modelAl(), frezeler([[8, 36, 110], [6, 30, 110]])]);
+  await nefes();
   const s = saat(yol), op = yol.operasyon.length - 1, ilk = yol.nokta.findIndex((p) => p[5] === op);
   let son = Math.round(ilk + (yol.nokta.length - 1 - ilk) * AN); while (yol.nokta[son][3] || yol.nokta[son][2] > -2) son--;
   const T0 = s.t[son], T3 = s.bas[1] + 90, nokta = yol.nokta[son];
 
-  const sahne = new THREE.Scene();
+  const sahne = new THREE.Scene(); await agir();
   sahne.environment = studyo(r, [
     [9, 4.5, -1, 6, -4, '#ffffff', 5],
     [1.6, 7, -7, 1.5, 2.5, '#eaf1ff', 7],
@@ -172,7 +171,10 @@ export async function kur(r, main) {
   // The visitor's moment: the cut is wound forwards and backwards by hand.
   const kol = main.querySelector('#kesim'), sarildi = (T) => { sahip.sar = T; kol.value = Math.round(T / s.son * 1000); };
   kol.addEventListener('input', () => { sahip.sar = kol.valueAsNumber / 1000 * s.son; dispatchEvent(new CustomEvent('ciz', { detail: () => d })); });
+  /** The picture moves on a phone: fewer triangles for the cut, the mills and the chips, all from the same corners. */
+  const seyrek = []; takim.traverse((o) => { const { tam, az } = o.geometry?.userData ?? {}; if (az) seyrek.push([o.geometry, tam, az]); }); seyrek.push([kirik.geometry, kirik.geometry.userData.tam, kirik.geometry.userData.az]);
+  let az = false; const hafif = (k) => { kesim.hafif(k); if (k !== az) { az = k; for (const [g, a, b] of seyrek) g.setIndex(k ? b : a); } };
   film(0, 0, 0); yaklas(0);
-  const d = { sahne, kamera, kadraj, kahraman: { nesne: parca, kutu: new THREE.Vector3(...bicim.kutu) }, yaklas, film, uclar: [0, SARILAN], yak: () => sarildi(s.son), atik: kesim.atik };
+  const d = { sahne, kamera, kadraj, kahraman: { nesne: parca, kutu: new THREE.Vector3(...bicim.kutu) }, yaklas, film, hafif, gorulen: (k) => { if (kesim.nesne.visible) kesim.gorulen(k); }, uclar: [0, SARILAN], yak: () => sarildi(s.son), atik: kesim.atik };
   return d;
 }

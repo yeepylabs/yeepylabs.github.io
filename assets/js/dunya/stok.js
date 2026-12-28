@@ -1,6 +1,6 @@
 // Stok+ "Depo": isometric racks in the app's layout; the phone reads a real label and shows it live.
 import * as THREE from 'three';
-import { darKayma, dokulariYukle, golgele, isikHaritasi, KAHRAMAN, katman, model, nefes, studyo, telefon, USTLUK } from '../cekirdek.js';
+import { agir, darKayma, dokulariYukle, golgele, isikHaritasi, KAHRAMAN, katman, model, nefes, soluk as ara1, studyo, telefon, USTLUK } from '../cekirdek.js';
 import { dil } from '../dil.js';
 import { ara } from '../gecis.js';
 
@@ -41,13 +41,13 @@ function etiketBul(depo, hedef) {
  * Takes the carton behind the label out of the merged racks: the piece of cardboard the label sits on, then every triangle
  * (tape, label) that lies inside its box. Returns a group whose origin is the centre of the carton; baked light is kept.
  */
-function koliAyir(depo, et) {
+async function koliAyir(depo, et) {
   const agler = []; depo.traverse((o) => { if (o.isMesh && o.material.name !== 'zemin') agler.push(o); });
-  const v = new THREE.Vector3(), yer = new Map(agler.map((o) => {
-    const p = o.geometry.attributes.position, d = new Float32Array(p.count * 3);
-    for (let i = 0; i < p.count; i++) v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).toArray(d, i * 3);
-    return [o, d];
-  }));
+  const v = new THREE.Vector3(), yer = new Map(); // 130 ms on a phone in one piece
+  for (const o of agler) {
+    const p = o.geometry.attributes.position, d = new Float32Array(p.count * 3); yer.set(o, d);
+    for (let i = 0; i < p.count; i++) { if (i % 1536 === 0) await ara1(); v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).toArray(d, i * 3); }
+  }
   const ic = et.m.clone(); ic.z -= 0.05;
   let kutu = null;
   for (const o of agler) {
@@ -56,15 +56,15 @@ function koliAyir(depo, et) {
     const d = yer.get(o), ix = o.geometry.index.array, ana = new Map(), ad = (i) => `${Math.round(d[i * 3] * 5e3)},${Math.round(d[i * 3 + 1] * 5e3)},${Math.round(d[i * 3 + 2] * 5e3)}`;
     const kok = (a) => { while (ana.get(a) !== a) a = ana.get(a); return a; };
     for (let i = 0; i < d.length / 3; i++) ana.set(ad(i), ad(i));
-    for (let i = 0; i < ix.length; i += 3) { const a = kok(ad(ix[i])); ana.set(kok(ad(ix[i + 1])), a); ana.set(kok(ad(ix[i + 2])), a); }
+    for (let i = 0; i < ix.length; i += 3) { if (i % 1536 === 0) await ara1(); const a = kok(ad(ix[i])); ana.set(kok(ad(ix[i + 1])), a); ana.set(kok(ad(ix[i + 2])), a); }
     const kutular = new Map();
-    for (let i = 0; i < d.length / 3; i++) { const k = kok(ad(i)); if (!kutular.has(k)) kutular.set(k, new THREE.Box3()); kutular.get(k).expandByPoint(v.fromArray(d, i * 3)); }
+    for (let i = 0; i < d.length / 3; i++) { if (i % 1536 === 0) await ara1(); const k = kok(ad(i)); if (!kutular.has(k)) kutular.set(k, new THREE.Box3()); kutular.get(k).expandByPoint(v.fromArray(d, i * 3)); }
     for (const b of kutular.values()) if (b.containsPoint(ic)) kutu = b;
   }
   const grup = new THREE.Group(), merkez = kutu.getCenter(new THREE.Vector3()), boy = kutu.getSize(new THREE.Vector3()), genis = kutu.clone().expandByScalar(0.012);
   for (const o of agler) {
     const d = yer.get(o), ix = o.geometry.index.array, al = [], kal = [];
-    for (let i = 0; i < ix.length; i += 3) ([0, 1, 2].every((j) => genis.containsPoint(v.fromArray(d, ix[i + j] * 3))) ? al : kal).push(ix[i], ix[i + 1], ix[i + 2]);
+    await ara1(); for (let i = 0; i < ix.length; i += 3) ([0, 1, 2].every((j) => genis.containsPoint(v.fromArray(d, ix[i + j] * 3))) ? al : kal).push(ix[i], ix[i + 1], ix[i + 2]);
     if (!al.length) continue;
     const g = new THREE.BufferGeometry();
     for (const [ad, a] of Object.entries(o.geometry.attributes)) {
@@ -86,7 +86,7 @@ export const fon = ['#eef0ec'], yon = [1, 0];
 export async function kur(r, main) {
   await document.fonts.load('700 260px "Inter"');
   const [depo, isik, zemin] = await Promise.all([model('depo.glb'), isikHaritasi('depo-isik.webp'), isikHaritasi('depo-zemin.webp')]);
-  const sahne = new THREE.Scene(); depo.updateMatrixWorld(true);
+  const sahne = new THREE.Scene(); depo.updateMatrixWorld(true); await agir();
   const isikGucu = 1.4531 * Math.PI * 1.12, cevre = studyo(r, [[8, 8, 0, 6, 2, '#ffffff', 2], [3, 6, -6, 1, 3, '#ffffff', 2.5]], '#b9bab6');
   // Where text stands the warehouse fades into the page: all of it (x), what lies right of rack A (y), what lies left of rack C (z).
   const soluk = { uSoluk: { value: new THREE.Vector3() }, uSayfa: { value: new THREE.Vector3(0.9333, 0.9412, 0.9255) } }, SOLUK = `uniform vec3 uSoluk, uSayfa; float solukluk(float x) { return max(uSoluk.x, max(uSoluk.y * clamp((x - 3.8) / 0.3, 0.0, 1.0), uSoluk.z * clamp((6.8 - x) / 0.3, 0.0, 1.0))); }`;
@@ -109,13 +109,13 @@ export async function kur(r, main) {
   });
   const tabelalar = Object.keys(RAF).map(tabela); sahne.add(depo, ...tabelalar);
   await nefes(); const etiketler = etiketBul(depo, HEDEF), et = etiketler[0]; document.documentElement.dataset.etiket = et.no;
-  const koli = koliAyir(depo, et); sahne.add(katman(koli.grup, KAHRAMAN));
+  const koli = await koliAyir(depo, et); sahne.add(katman(koli.grup, KAHRAMAN));
 
   const goz = new THREE.PerspectiveCamera(20, 3164 / 1458, 0.05, 30); // what the phone sees, turned to portrait
   goz.position.set(et.m.x, et.m.y, et.m.z + et.w * 3); goz.up.set(-1, 0, 0); goz.lookAt(et.m);
   const hedef = new THREE.WebGLRenderTarget(2048, 944, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, type: THREE.HalfFloatType, anisotropy: 16 });
 
-  await nefes(); const tel = telefon(hedef.texture, cevre), B = 15, dik = new THREE.Group();
+  await nefes(); await agir(); const tel = telefon(hedef.texture, cevre), B = 15, dik = new THREE.Group();
   tel.rotation.z = Math.PI / 2; dik.add(tel); dik.scale.setScalar(B);
   dik.position.set(et.m.x + 1.7, et.m.y - 0.1, 2.3); dik.rotation.set(-0.12, -0.38, 0, 'YXZ');
   const { ekran } = tel.userData; ekran.material.toneMapped = true; ekran.material.color.setScalar(1.25);

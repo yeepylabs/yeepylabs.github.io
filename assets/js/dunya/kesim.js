@@ -1,9 +1,9 @@
 // The billet of the FastCNC+ world, cut on the graphics card. Every move of the real toolpath is drawn into a height map, so the
 // surface is a pure function of time and can be wound forwards and backwards. Millimetres; time is the length of the path.
 import * as THREE from 'three';
-import { golgele } from '../cekirdek.js';
+import { DOKUNMATIK, golgele, zayif } from '../cekirdek.js';
 
-const H = 0.1;                                 // grid step
+const H = 0.1, KABA = [2, 4];                  // grid step; the cells of the surface in a moving picture on a phone and on a weak phone, in steps
 const RAPID = 5, DEGISIM = 160;                // how much faster a rapid move is; pause between two tools
 
 /** The path with a clock: `t[i]` is when point i is reached. `an(T)` gives the place of the tool at any time. */
@@ -67,7 +67,7 @@ export function kesimKur(r, yol, s) {
   const kenarBoya = boya(`if (o.w > 0.5 || d > R + ${(1.5 * H).toFixed(3)}) discard;
         gl_FragColor = vec4(R - d + 9.0, e / max(d, 1e-4), 1.0); gl_FragDepth = (floor(z * 10.0 + 0.5) / 10.0 + 30.0) / 32.0 - (R - d + 0.2) / 30.0 * 0.002;`);
   const cizer = new THREE.Mesh(hamle, yuzeyBoya); cizer.frustumCulled = false; sahne.add(cizer);
-  const boyalar = [['yuzey', yuzeyBoya], ['kenar', kenarBoya]], ortak = { uSag: { value: null }, uSagKenar: { value: null }, uSol: { value: null }, uSolKenar: { value: null }, uDuz: { value: -1e3 }, uT: { value: new THREE.Vector2() }, uIsik: { value: 0 } };
+  const boyalar = [['yuzey', yuzeyBoya], ['kenar', kenarBoya]], ortak = { uSag: { value: null }, uSagKenar: { value: null }, uSol: { value: null }, uSolKenar: { value: null }, uDuz: { value: -1e3 }, uT: { value: new THREE.Vector2() }, uIsik: { value: 0 }, uYakin: { value: H } }; // `uYakin`: how near to a tool edge a corner moves onto it
   /** The map cut up to `T`; never the one in `kalsin`. One that is not as far yet only gets the moves that are missing. */
   const hazirla = (T, kalsin) => {
     const ileri = (h) => (h.T <= T ? h.T : -1), h = haritalar.filter((x) => x !== kalsin).reduce((x, y) => (ileri(y) > ileri(x) ? y : x)), onceki = r.getRenderTarget();
@@ -86,11 +86,16 @@ export function kesimKur(r, yol, s) {
   const derle = async () => { for (const [, m] of boyalar) { cizer.material = m; await golgele(r, sahne, kam, haritalar[0].yuzey); } };
 
   // the surface: one small tile, repeated; its corners are lifted by the height map
-  const TX = 20, TY = 20, cx = (nx - 1) / TX, cy = (ny - 1) / TY, P = [], N = [], I = [], K = [];
-  for (let j = 0; j <= cy; j++) for (let i = 0; i <= cx; i++) { P.push(i, j, 0); N.push(0, 1, 0); if (i < cx && j < cy) { const a = j * (cx + 1) + i, c = a + cx + 1; I.push(a, a + 1, c + 1, a, c + 1, c); } }
-  for (let j = 0; j < TY; j++) for (let i = 0; i < TX; i++) K.push(i * cx, j * cy);
-  const ust = new THREE.InstancedBufferGeometry(); ust.instanceCount = TX * TY;
-  ust.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); ust.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); ust.setAttribute('kose', new THREE.InstancedBufferAttribute(new Float32Array(K), 2)); ust.setIndex(I);
+  /** `adim`: how many steps of the grid one cell of the surface takes, 1, 2 or 4; twice as many mean a quarter of the triangles. */
+  const yuzeyKur = (adim) => {
+    const TX = 20 / adim, TY = 20 / adim, cx = (nx - 1) / 20, cy = (ny - 1) / 20, P = [], N = [], I = [], K = [];
+    for (let j = 0; j <= cy; j++) for (let i = 0; i <= cx; i++) { P.push(i * adim, j * adim, 0); N.push(0, 1, 0); if (i < cx && j < cy) { const a = j * (cx + 1) + i, c = a + cx + 1; I.push(a, a + 1, c + 1, a, c + 1, c); } }
+    for (let j = 0; j < TY; j++) for (let i = 0; i < TX; i++) K.push(i * cx * adim, j * cy * adim);
+    const ust = new THREE.InstancedBufferGeometry(); ust.instanceCount = TX * TY;
+    ust.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); ust.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); ust.setAttribute('kose', new THREE.InstancedBufferAttribute(new Float32Array(K), 2)); ust.setIndex(I);
+    ust.userData = { hepsi: K, en: cx * adim * H, boy: cy * adim * H, ad: '' }; ust.attributes.kose.setUsage(THREE.DynamicDrawUsage);
+    return ust;
+  };
   const yp = [], yn = [], yi = [], serit = (n, hucre, x, z, ters) => {
     const v = yp.length / 3;
     for (let i = 0; i < n; i++) { const c = hucre(i), q = v + i * 2; yp.push(...c, 0, ...c, 1); yn.push(x, 0, z, x, 0, z); if (i) yi.push(...(ters ? [q - 2, q, q - 1, q, q + 1, q - 1] : [q - 2, q - 1, q, q, q - 1, q + 1])); }
@@ -113,13 +118,13 @@ export function kesimKur(r, yol, s) {
         return textureLod(envMap, envMapRotation * normalize((vec4(Y, 0.0) * viewMatrix).xyz), ${g.envMapMaxLod.toFixed(1)} * R * (2.0 - R)).rgb * envMapIntensity * F * (1.0 + O * E / (1.0 - E * O));
       }`;
     g.vertexShader = g.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec2 kose; uniform sampler2D uSag, uSagKenar, uSol, uSolKenar; uniform float uDuz, uIsik; varying vec3 vYan, vRenk, vMat; varying float vIsik;
+      attribute vec2 kose; uniform sampler2D uSag, uSagKenar, uSol, uSolKenar; uniform float uDuz, uIsik, uYakin; varying vec3 vYan, vRenk, vMat; varying float vIsik;
       ${yansi}`).replace('#include <beginnormal_vertex>', `
       ivec2 hucre = ivec2(position.xy + kose + 0.5); vec2 yeri = vec2(${x0.toFixed(3)}, ${y0.toFixed(3)}) + vec2(hucre) * ${H.toFixed(3)}; vec4 yz, kn; bool ustte = normal.y > 0.5;
       if (yeri.x < uDuz) { yz = texelFetch(uSol, hucre, 0); kn = texelFetch(uSolKenar, hucre, 0); } else { yz = texelFetch(uSag, hucre, 0); kn = texelFetch(uSagKenar, hucre, 0); }
       kn.x -= 9.0;
       // corners next to a wall move onto the exact tool edge, so walls stay smooth
-      if (abs(kn.x) < ${H.toFixed(3)} && hucre.x > 0 && hucre.y > 0 && hucre.x < ${nx - 1} && hucre.y < ${ny - 1}) yeri += kn.yz * ((kn.x > 0.0 ? 0.004 : -0.004) - kn.x);
+      if (abs(kn.x) < uYakin && hucre.x > 0 && hucre.y > 0 && hucre.x < ${nx - 1} && hucre.y < ${ny - 1}) yeri += kn.yz * ((kn.x > 0.0 ? 0.004 : -0.004) - kn.x);
       vec3 objectNormal = ustte ? normalize(vec3(-yz.y, 1.0, yz.z)) : normal; vYan = ustte ? vec3(kn.y, 0.0, -kn.z) : normal;
       float uzak = abs(yeri.x - uDuz); vIsik = uIsik * (1.6 * exp(-uzak * 2.2) + 0.25 * exp(-uzak * 0.22)); // the light that changes it`)
       .replace('#include <begin_vertex>', `vec3 transformed = vec3(yeri.x, position.z > 0.5 ? ${taban.toFixed(3)} : yz.x, -yeri.y);`).replace('#include <project_vertex>', `#include <project_vertex>
@@ -137,8 +142,27 @@ export function kesimKur(r, yol, s) {
         #include <colorspace_fragment>
       }`;
   };
-  const nesne = new THREE.Group(); for (const g of [ust, yan]) { const m = new THREE.Mesh(g, metal); m.frustumCulled = false; nesne.add(m); }
-  return { nesne, metal, kes, derle, ortak, sinir: { x0, y0, x1, y1, taban, nx, ny, H }, atik: [...haritalar.flatMap((h) => [h.yuzey, h.kenar]), yuzeyBoya, kenarBoya, hamle] };
+  const nesne = new THREE.Group(), [tam, , ...kabalar] = [yuzeyKur(1), yan, ...(DOKUNMATIK ? KABA.map(yuzeyKur) : [])].map((g) => { const m = new THREE.Mesh(g, metal); m.frustumCulled = false; nesne.add(m); return m; });
+  for (const m of kabalar) m.visible = false;
+  let acik = tam;
+  /** On a phone the full surface (1.4 million triangles) takes 30 ms: while the picture moves it has fewer, on a weak one again a quarter of them. */
+  const hafif = (k) => {
+    const n = !k ? -1 : zayif() ? 1 : 0, yeni = kabalar[n] ?? tam; if (yeni === acik) return;
+    acik.visible = false; acik = yeni; acik.visible = true; ortak.uYakin.value = n < 0 ? H : 0.75 * KABA[n] * H; // half the diagonal of a cell
+  };
+  // Close up only a part of the surface is in the picture: the other tiles are not drawn at all.
+  const koni = new THREE.Frustum(), m4 = new THREE.Matrix4(), kutu = new THREE.Box3();
+  /** Keeps the tiles which the camera `k` sees. */
+  const gorulen = (k) => {
+    const { geometry: g } = acik, a = g.attributes.kose, { hepsi, en, boy } = g.userData; let n = 0, ad = '';
+    k.updateMatrixWorld(); nesne.updateWorldMatrix(true, false); koni.setFromProjectionMatrix(m4.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse).multiply(nesne.matrixWorld));
+    for (let i = 0; i < hepsi.length; i += 2) {
+      const x = x0 + hepsi[i] * H, y = y0 + hepsi[i + 1] * H; kutu.min.set(x - 1, taban, -(y + boy) - 1); kutu.max.set(x + en + 1, 1, -y + 1);
+      if (koni.intersectsBox(kutu)) { a.array[n++] = hepsi[i]; a.array[n++] = hepsi[i + 1]; ad += i + ','; }
+    }
+    if (g.userData.ad !== ad) { g.userData.ad = ad; a.needsUpdate = true; g.instanceCount = n / 2; }
+  };
+  return { nesne, metal, kes, hafif, gorulen, derle, ortak, sinir: { x0, y0, x1, y1, taban, nx, ny, H }, atik: [...haritalar.flatMap((h) => [h.yuzey, h.kenar]), yuzeyBoya, kenarBoya, hamle] };
 }
 
 /** The path as lines of light with the same width on every screen; what lies after `uSon` is not there yet, a pulse runs along it. */

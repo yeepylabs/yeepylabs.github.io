@@ -1,6 +1,6 @@
 // The inside of the car (kaynak/blender/kabin.py) around the phone: two baked lights, and the street lamps that go by.
 import * as THREE from 'three';
-import { isikHaritasi, model, studyo } from '../cekirdek.js';
+import { agir, isikHaritasi, model, studyo } from '../cekirdek.js';
 
 const GOK = 0.2627 * Math.PI, IC = 5.5273 * Math.PI; // scales of the two maps, printed by isik.py
 // The opening of the windscreen, as in kabin.py: foot and header (height, z), middle and half widths.
@@ -25,7 +25,7 @@ function gosterge() {
 
 export async function kabinKur(r) {
   const [nesne, gok, ic] = await Promise.all([model('kabin.glb'), isikHaritasi('kabin-gok.webp'), isikHaritasi('kabin-ic.webp')]);
-  const cevre = studyo(r, [ // dusk through the windscreen, dark room behind
+  await agir(); const cevre = studyo(r, [ // dusk through the windscreen, dark room behind
     [7, 1.1, 0.4, 0.5, -5, '#ffb08a', 1.5],
     [7, 2.2, 0, 2.2, -4.6, '#8f86a8', 0.6],
     [6, 3, 0, 5, -2, '#33466f', 0.5],
@@ -56,8 +56,10 @@ export async function kabinKur(r) {
         }`)
         .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
         for (int i = 0; i < 4; i++) {
-          vec3 y = uLambalar[i] - vDunya; float d2 = dot(y, y); y /= sqrt(d2); IncidentLight l; l.visible = true;
-          l.direction = normalize((viewMatrix * vec4(y, 0.0)).xyz); l.color = uSokak * camdan(y) * smoothstep(1400.0, 300.0, d2) / (d2 + 6.0);
+          vec3 y = uLambalar[i] - vDunya; float d2 = dot(y, y); if (d2 > 1400.0) continue;
+          y /= sqrt(d2); float acik = camdan(y); if (acik <= 0.0) continue;
+          IncidentLight l; l.visible = true;
+          l.direction = normalize((viewMatrix * vec4(y, 0.0)).xyz); l.color = uSokak * acik * smoothstep(1400.0, 300.0, d2) / (d2 + 6.0);
           RE_Direct(l, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
         }`)
         .replace('#include <lights_fragment_maps>', `vec3 gokten = texture2D(lightMap, vLightMapUv).rgb;

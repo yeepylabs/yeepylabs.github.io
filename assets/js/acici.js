@@ -4,13 +4,17 @@
 // strip but keeps the whole picture behind it, and WebGL then reads each strip from the top of that picture.
 const BOY = 512, HAM = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }, CEVIR = { ...HAM, imageOrientation: 'flipY' };
 
-onmessage = async ({ data: { no, yol, ters, resim } }) => { // `resim`: an open picture instead of a file
+// `resim`: an open picture instead of a file; `enCok`: the picture is made no wider than this; `serit`: pixels in one strip, for a
+// phone, where a strip of the usual height stops the picture for 50 ms
+onmessage = async ({ data: { no, yol, ters, resim, enCok, serit } }) => {
   try {
-    const b = await createImageBitmap(resim ?? await (await fetch(yol)).blob(), ters ? HAM : CEVIR);
+    let b = await createImageBitmap(resim ?? await (await fetch(yol)).blob(), ters ? HAM : CEVIR);
+    if (enCok && b.width > enCok) { const buyuk = b; b = await createImageBitmap(buyuk, { ...HAM, resizeWidth: enCok, resizeHeight: Math.round(b.height * enCok / b.width), resizeQuality: 'high' }); buyuk.close(); }
+    const boy = serit ? Math.max(64, Math.floor(serit / b.width)) : BOY;
     postMessage({ no, w: b.width, h: b.height });
-    for (let y = 0; y < b.height; y += BOY) {
-      const h = Math.min(BOY, b.height - y), parca = await createImageBitmap(b, 0, b.height - y - h, b.width, h, CEVIR);
-      postMessage({ no, y, parca, son: y + BOY >= b.height }, [parca]);
+    for (let y = 0; y < b.height; y += boy) {
+      const h = Math.min(boy, b.height - y), parca = await createImageBitmap(b, 0, b.height - y - h, b.width, h, CEVIR);
+      postMessage({ no, y, parca, son: y + boy >= b.height }, [parca]);
     }
     b.close();
   } catch (e) { postMessage({ no, hata: String(e) }); }

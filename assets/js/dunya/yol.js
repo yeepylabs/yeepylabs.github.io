@@ -51,6 +51,7 @@ const SAHNE = `
   vec3 sira(vec3 c, vec3 d, float duvar, float tohum) {
     float t = (duvar - cameraPosition.x) / d.x; if (t < 0.0 || t > 900.0) return c;
     float y = d.y * t - ${f(ZEMIN)}, z = mod(-d.z * t + yol, ${f(TUR)}), e = BUL * t + 0.25, ince = exp(-t / 160.0);
+    if (y < 0.0 || y > 7.7 + e) return c; // no crown is higher; most of the picture ends here
     float boy = 1.4 + 1.2 * gurultu(vec2(z / 5.0, tohum)), i0 = floor(z / 6.0); // a hedge, and round crowns above it
     for (float n = -1.0; n < 1.5; n++) {
       float i = i0 + n, r = rnd(vec2(i, tohum)), k = (z / 6.0 - i - 0.5 - 0.5 * (rnd(vec2(i, tohum + 2.0)) - 0.5)) / (0.55 + 0.4 * r);
@@ -60,7 +61,7 @@ const SAHNE = `
     vec3 agac = vec3(0.0026, 0.0032, 0.0052) + lamba(0.0, z, 0.0) * 0.012 * smoothstep(5.0, 0.0, y) * (0.5 + gurultu(vec2(z * 1.7, y * 2.0)));
     return mix(c, mix(PUS * 0.5, agac, exp(-t / 300.0)), smoothstep(e, -e, y - boy) * step(0.0, y));
   }
-  vec3 zeminde(vec3 d) {
+  vec3 zeminde(vec3 d, vec3 goge) {
     float t = ${f(-ZEMIN)} / max(-d.y, 1e-4), x = cameraPosition.x + d.x * t, z = -d.z * t + yol, e = BUL * t, ez = min(e * t / ${f(-ZEMIN)}, 40.0);
     float asfalt = 0.8 + 0.4 * gurultu(vec2(x * 1.6, z * 0.05)) + 0.25 * (gurultu(vec2(x * 9.0, z * 1.3)) - 0.5) * exp(-t / 14.0), teker = 0.85 + 0.15 * cos((x - 0.05) * 3.59);
     vec3 zem = vec3(0.045, 0.045, 0.052) * asfalt * teker; float cizgi = 0.0, en = 0.075;
@@ -72,13 +73,14 @@ const SAHNE = `
     float far = smoothstep(3.0, 9.0, t) * exp(-t / 26.0) * exp(-pow((x - 0.35) / (1.6 + 0.09 * t), 2.0)); // our own headlights
     vec3 c = zem * (vec3(0.05, 0.045, 0.08) + lamba(x, z, 0.0) * 1.7 + vec3(1.0, 0.95, 0.86) * far * 2.2);
     float yalar = pow(1.0 - min(-d.y, 1.0), 24.0) * (1.0 - disi); // asphalt mirrors the sky at a flat angle
-    c += gok(normalize(vec3(d.x, -d.y * 2.0 + 0.012, d.z))) * yalar * 0.34 * (0.7 + 0.3 * asfalt);
+    c += goge * yalar * 0.34 * (0.7 + 0.3 * asfalt);
     return mix(c, PUS, 1.0 - exp(-t / 260.0));
   }
   /** Barrier in the middle (x = -6.1) and guard rail on the right (x = 6.9). */
   vec3 korkuluk(vec3 c, vec3 d) {
     float x = d.x < 0.0 ? -6.1 : 6.9, t = (x - cameraPosition.x) / d.x; if (t > 700.0) return c;
     float y = d.y * t - ${f(ZEMIN)}, z = -d.z * t + yol, e = BUL * t, ez = min(e / max(abs(d.x), 0.02), 30.0), u = mod(z, 4.0), m, p;
+    if (y > 0.76 + e || y < -0.2 - e) return c;
     float dik = mix(kutu(u, 1.93, 2.07, max(ez, 0.02)), 0.035, clamp(ez / 2.0, 0.0, 1.0)) * kutu(y, -0.2, 0.7, e);
     m = kutu(y, 0.44, 0.76, e); p = 0.55 + 0.45 * cos((y - 0.6) * 39.0); // the W of the steel
     vec3 celik = vec3(0.16, 0.16, 0.18) * (vec3(0.05, 0.042, 0.07) + lamba(x, z, 1.0) * 1.5 + vec3(1.0, 0.95, 0.86) * exp(-t / 24.0) * 0.35) * mix(p, 0.6, clamp(e * 9.0, 0.0, 1.0));
@@ -86,7 +88,9 @@ const SAHNE = `
   }
   void main() {
     vec3 d = normalize(yon); float yan = atan(d.x, -d.z);
-    vec3 ust = d.y > -0.01 ? kent(gok(d), yan, d.y) : vec3(0.0), alt = d.y < 0.01 ? zeminde(d) : vec3(0.0), c = mix(alt, ust, smoothstep(-BUL, BUL, d.y));
+    // the sky itself, or below the horizon the one the asphalt mirrors: worked out once, twice took a phone twice as long to build
+    vec3 g = gok(d.y > 0.0 ? d : normalize(vec3(d.x, -d.y * 2.0 + 0.012, d.z)));
+    vec3 ust = d.y > 0.11 ? g : d.y > -0.01 ? kent(g, yan, d.y) : vec3(0.0), alt = d.y < 0.01 ? zeminde(d, g) : vec3(0.0), c = mix(alt, ust, smoothstep(-BUL, BUL, d.y));
     c = sira(c, d, d.x < 0.0 ? -24.0 : 15.0, d.x < 0.0 ? 11.0 : 23.0);
     c = korkuluk(c, d);
     gl_FragColor = vec4(c * guc, 1.0);
@@ -166,10 +170,10 @@ function levhalar(u) {
 /** `yol`: metres driven, `guc`: how far the picture has come up. Set both with `sur` and `u.guc`. */
 export function yolKur() {
   const u = { yol: { value: 0 }, guc: { value: 0 } }, nesne = new THREE.Group();
-  const arka = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false,
+  const arka = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: u, depthWrite: false,
     vertexShader: 'varying vec3 yon; void main() { vec4 p = inverse(projectionMatrix) * vec4(position.xy, 1.0, 1.0); yon = (inverse(viewMatrix) * vec4(p.xyz / p.w, 0.0)).xyz; gl_Position = vec4(position.xy, 1.0, 1.0); }',
     fragmentShader: SAHNE }));
-  arka.frustumCulled = false; arka.renderOrder = -10;
+  arka.frustumCulled = false; arka.renderOrder = 1; // at the far end of the depth and after the cabin: what the car hides is not worked out
   nesne.add(arka, levhalar(u), isiklar(u));
   return { nesne, u,
     sur: (dt) => { u.yol.value = (u.yol.value + dt * HIZ) % TUR; },

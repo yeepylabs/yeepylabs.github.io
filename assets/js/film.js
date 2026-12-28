@@ -3,7 +3,7 @@
 // The picture follows the finger with a small delay and settles in the nearest state, in the direction of the last movement.
 // Neither a finger nor the wheel is scrolled by the browser: one swipe or one notch leads to exactly one state further (or
 // back), without momentum. Keys still scroll.
-import { hizla, netlestir, olcKare } from './cekirdek.js';
+import { bekleyis, DOKUNMATIK, hizla, netlestir, olcKare, sabitMi, tuvalBoyu } from './cekirdek.js';
 
 const PAY = 0.05, ESIK = 0.03;                 // part of a step in which a state holds still; movement that is enough to leave it
 const SAKIN = 130;                             // ms without scrolling until the film settles by itself
@@ -14,7 +14,7 @@ const YOL = 0.6, BASLA = 30, GERI = 24;        // screen heights for one state; 
 const ARA = 160, YETER = 24;                   // ms of pause that end a movement of the wheel or on a pad; pixels that make one on a pad
 const ARALIK = 10.5;                           // ms at least between two frames of a picture that moves by itself
 
-const kok = document.documentElement, tuval = document.getElementById('tuval'), sade = matchMedia('(prefers-reduced-motion: reduce)');
+const kok = document.documentElement, sade = matchMedia('(prefers-reduced-motion: reduce)');
 const kis = (x, a, b) => Math.min(b, Math.max(a, x));
 
 let film = null, p = 0, v = 0;                 // position shown and its speed: state number + fraction; inside a far jump 0 … 1
@@ -22,10 +22,13 @@ let atla = null;                               // a far jump { a, b, son }: one 
 let acele = null;                              // the page is being left: { k, tamam }
 let calisiyor = false, once = 0, cizildi = 0, ek = 0, cizilen = '', dokunuyor = false, sonKaydirma = 0, yon = 1, bilinenY = 0, soluyor = false;
 let parmak = null, parmakla = false, oynar = false; // the running swipe; the last move came from a finger; the picture is changing
+let beklenen = false, sonuncu = null;          // the film waits for a world; what was drawn last
 let cark = 0, ped = { zaman: 0 }, yer = 0;     // time of the last notch; the movement on a touch pad; the place last scrolled to
 
-const boy = () => tuval.clientHeight * 0.9;    // pixels of scrolling from one state to the next
-const kaydir = (k) => { yer = k; scrollTo(0, k * boy()); bilinenY = scrollY; };
+const boy = () => tuvalBoyu()[1] * 0.9;   // pixels of scrolling from one state to the next
+/** Where the page is scrolled to. Asking the browser makes it work out all styles at once, 6-14 ms on a phone; there it is known. */
+const kayan = () => (DOKUNMATIK ? yer * boy() : scrollY);
+const kaydir = (k) => { yer = k; scrollTo(0, k * boy()); bilinenY = kayan(); };
 /** The picture has (all but) come to rest in state `k`: only from such an end does a scroll lead to the next page. */
 const kenarda = (k) => Math.abs(p - k) < 0.15;
 const payli = (x) =>{ const i = Math.floor(x); return i + kis((x - i - PAY) / (1 - 2 * PAY), 0, 1); };
@@ -40,18 +43,18 @@ function yay(hedef, w, dt) {
 function goster(a, b, t) {
   const x = a + (b - a) * t; if (film.isaret) film.isaret.style.translate = `${(x * 100).toFixed(2)}%`;
   dispatchEvent(new CustomEvent('yer', { detail: x })); // the map at the side follows
-  cizilen = `${a} ${b} ${t} ${ek}`; return film.goster(a, b, t, ek);
+  cizilen = `${a} ${b} ${t} ${ek}`; sonuncu = [a, b, t, ek]; return film.goster(a, b, t, ek);
 }
 
 /** Where the film should be: the finger's place, or the state it settles in. */
 function hedefBul(simdi) {
   if (acele) return [acele.k, true];
-  const x = kis(scrollY / boy(), 0, film.son);
+  const x = kis(kayan() / boy(), 0, film.son);
   if (parmak?.tuttu) return [x, false];
   if (dokunuyor || simdi - sonKaydirma < SAKIN) return [payli(x), false];
   const e = Math.abs(x - film.k) < 1 ? ESIK : 0.2; // a movement that went a little past the next state (Page Down) means that state
   const k = kis(yon > 0 ? Math.ceil(x - e) : Math.floor(x + e), 0, film.son);
-  if (Math.abs(scrollY - k * boy()) > 1) kaydir(k); // nobody sees this: the page is pinned
+  if (Math.abs(kayan() - k * boy()) > 1) kaydir(k); // nobody sees this: the page is pinned
   return [k, true];
 }
 
@@ -73,7 +76,8 @@ function adim(simdi) {
   if (atla) { ({ a, b } = atla); h = atla.son; w = acele ? ACELE : parmakla ? PARMAK_OTUR : OTUR; } else { a = h >= p ? Math.floor(p + 1e-6) : Math.ceil(p - 1e-6) - 1; a = kis(a, 0, film.son - 1); b = a + 1; }
   // a world that is still loading: wait at the shared pose of the camera, turning a little
   const taban = atla ? 0 : a, [alt, ust] = film.sinir(a, b);
-  if (h > taban + ust && ust < 1) { h = taban + ust; w = ACELE; ek += dt * 0.35; bekliyor = true; } else if (h < taban + alt && alt > 0) { h = taban + alt; w = ACELE; ek += dt * 0.35; bekliyor = true; }
+  if (h > taban + ust && ust < 1) { h = taban + ust; bekliyor = true; } else if (h < taban + alt && alt > 0) { h = taban + alt; bekliyor = true; }
+  if (bekliyor) { w = ACELE; ek += bekleyis(dt, Math.abs(h - p) < 2e-3); if (sabitMi()) p = h, v = 0; } beklenen = bekliyor;
   yay(h, w, dt);
   if (!atla && p > 0 && p < film.son && !Number.isInteger(p) && Math.floor(p) !== a) { // a state was passed in this frame: the next world may be missing
     const i = Math.floor(p), [en, cok] = film.sinir(i, i + 1), y = kis(p, i + en, i + cok); if (y !== p) { p = y; v = 0; }
@@ -132,7 +136,9 @@ export function ac(tanim, k = 0) {
 
 /** The page is left: the scroll length goes, the picture stays. */
 export function kapat() {
-  film = null; parmak = null; oynar = false; kok.style.removeProperty('--film'); kok.style.removeProperty('touch-action'); scrollTo(0, 0);
+  film = null; parmak = null; oynar = false;
+  if (DOKUNMATIK) return; // a change on the root element paints every line again, in the first frame of a move; a finger cannot scroll here, and the next film measures anew
+  kok.style.removeProperty('--film'); kok.style.removeProperty('touch-action'); scrollTo(0, 0);
 }
 
 /** Brings the film quickly into a state in which the page may be left: `yer`, or the nearest one. The home page shows the opening of a product. */
@@ -152,6 +158,9 @@ export const durum = () => film?.k ?? 0;
 export const oynuyor = () => calisiyor;
 export const degisiyor = () => calisiyor && oynar; // false while it waits for a world, or only lives on by itself
 export const dokunuluyor = () => dokunuyor;
+export const bekleniyor = () => calisiyor && beklenen; // a change waits for its world
+/** The picture on screen once more, in the same frame: something else has been drawn on the canvas. */
+export const tekrar = () => { if (film && sonuncu) film.goster(...sonuncu); };
 
 function olcule() { kok.style.setProperty('--film', `${film.son * boy()}px`); }
 
@@ -209,7 +218,7 @@ function oynadi(e) {
     parmak.tuttu = true; parmakla = true;
   }
   parmak.yol = dy; if (Math.abs(dy) > Math.abs(parmak.uc) || Math.sign(dy) !== Math.sign(parmak.uc)) parmak.uc = dy;
-  const k = parmak.bas + kis(dy / (YOL * tuval.clientHeight), -1, 1);
+  const k = parmak.bas + kis(dy / (YOL * tuvalBoyu()[1]), -1, 1);
   yon = Math.sign(k - p) || yon; kaydir(sinirli(k)); sonKaydirma = performance.now(); calistir();
 }
 function bitti(e) {

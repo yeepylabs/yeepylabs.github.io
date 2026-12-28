@@ -6,6 +6,7 @@ html:has(> body > main[data-dunya=standby]) { background: #000; }
   --zemin: #000; --yazi: #f6e9d3; --dugme: #ffb14a; --dugme-yazi: #1c0f02; --isik: #ff9a2e;
   transition: --yazi 0.7s 0.5s, --dugme 0.7s 0.5s;
   &[data-film] { transition: --yazi 0.3s, --dugme 0.3s; } /* in the film the text changes colour while it is away */
+  @media (pointer: coarse) { &[data-film] { transition: none; } } /* a phone paints every line again for each step of it; the header has its own, below */
   &[data-lamba=kapali] { --yazi: #ff6a57; --dugme: #ff4a38; --isik: #ff2a18; }
   .eylem { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
   /* plain boxes only: the first gradient or inset shadow of a page freezes the graphics process for about 80 ms */

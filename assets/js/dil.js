@@ -38,13 +38,10 @@ function kur(main, yon) {
     if (a.textContent === b.textContent && ayni(a.getBoundingClientRect(), b.getBoundingClientRect())) return;
     b.style.visibility = 'visible'; parca.push({ el: a, en: eski === 'en' }, { el: b, en: eski === 'tr' });
   });
-  for (const x of parca) {
-    x.dolu = x.el.classList.contains('dugme');
-    x.el.style.webkitBackgroundClip = x.dolu ? 'text, border-box' : 'text'; if (x.dolu) x.el.style.backgroundColor = 'transparent';
-  }
+  for (const x of parca) x.dolu = x.el.classList.contains('dugme');
   // the light travels towards `yon` (right, up), as it does between two worlds
   const n = Math.hypot(...yon), u = [yon[0] / n, -yon[1] / n], s = { main, asil, ikiz, parca, u, aci: Math.atan2(u[0], -u[1]), eski };
-  s.cift = [...asil.querySelectorAll('*')].map((a, i, l) => [a, ikiz.querySelectorAll('*')[i]]);
+  const ikizler = ikiz.querySelectorAll('*'); s.cift = [...asil.querySelectorAll('*')].map((a, i) => [a, a.ikizi = ikizler[i]]); // `ikizi`: a phone fades lines in another way (gecis.js)
   // the button may be far from the text: it turns with the nearest end of it, so the light has no empty way to go
   const uc = olc(s).flatMap(({ orta, L }, i) => (parca[i].el.matches('.dil') ? [] : [orta - L / 2, orta + L / 2]));
   s.bas = Math.min(...uc); s.son = Math.max(...uc); s.en = Math.min(150, Math.max(70, (s.son - s.bas) * 0.12));
@@ -54,15 +51,27 @@ function kur(main, yon) {
 /** Where each text lies on the way of the light: its middle and its length, in pixels. */
 const olc = (s) => s.parca.map(({ el }) => { const k = el.getBoundingClientRect(); return { orta: (k.left + k.width / 2) * s.u[0] + (k.top + k.height / 2) * s.u[1], L: Math.abs(k.width * s.u[0]) + Math.abs(k.height * s.u[1]) }; });
 
-/** A pure function of p, like `ciz` in gecis.js. */
+const BOYA = ['background-image', 'background-color', '-webkit-background-clip', '-webkit-text-fill-color'];
+/** `durum`: 1 ordinary text, 0 nothing to see, 2 the light is on it. */
+function durumla(x, durum) {
+  if (x.durum === durum) return; x.durum = durum; const { el, dolu } = x;
+  for (const n of BOYA) el.style.removeProperty(n);
+  if (durum === 1) return;
+  if (dolu) el.style.backgroundColor = 'transparent';
+  if (durum) el.style.webkitBackgroundClip = dolu ? 'text, border-box' : 'text'; else el.style.webkitTextFillColor = 'transparent';
+}
+
+/** A pure function of p, like `ciz` in gecis.js. A line that the light does not touch is ordinary text or gone, and is not painted again. */
 function boya(s, p) {
   const E = s.en, F = s.bas - 3 * E + (s.son - s.bas + 6 * E) * yumusa(p), yer = olc(s);
-  s.parca.forEach(({ el, en, dolu }, i) => {
+  s.parca.forEach((x, i) => {
+    const { el, en, dolu } = x;
     const { L } = yer[i], orta = Math.min(s.son - L / 2, Math.max(s.bas + L / 2, yer[i].orta)), f = F - orta + L / 2, d = (x) => (f + x * E).toFixed(1) + 'px', g = (...r) => `linear-gradient(${s.aci}rad, ${r.join(', ')})`;
     // letters painted with a gradient are a little thinner than ordinary ones. While the light is still away from a line it is
     // ordinary text (k = 1) and changes over as the light comes near. In the middle both have 70%: with more the letters turn
     // bold for a moment, with less they turn pale
     const k = Math.min(1, Math.max(0, ((en ? f - L : -f) - 2 * E) / E)), renk = (a) => `color-mix(in srgb, currentcolor ${(Math.min(1, a) * 100).toFixed(1)}%, transparent)`;
+    if (k >= 1) { durumla(x, 1); return; } if (en ? f <= -E : f >= L + E) { durumla(x, 0); return; } durumla(x, 2);
     el.style.webkitTextFillColor = renk(1.4 * k);
     // the letters take the colour of the light before they go and keep it for a moment when they come
     const yazi = k > 0 ? `linear-gradient(${renk(1.4 - 1.4 * k)} 0 0)` : en ? g(`currentcolor ${d(-2)}`, `var(--isik) ${d(-0.8)}`, `transparent ${d(0)}`) : g(`transparent ${d(0)}`, `var(--isik) ${d(0.8)}`, `currentcolor ${d(2)}`);
@@ -76,7 +85,8 @@ function boya(s, p) {
 
 function kaldir(s) {
   s.ikiz.remove();
-  for (const { el } of s.parca) for (const n of ['background-image', 'background-color', '-webkit-background-clip', '-webkit-text-fill-color']) el.style.removeProperty(n);
+  for (const [a] of s.cift) delete a.ikizi;
+  for (const x of s.parca) durumla(x, 1);
   cevir(s.main);
   if (is === s) is = null;
 }
@@ -99,7 +109,7 @@ export function dondur(main, yon, p) { is ??= kur(main, yon); boya(is, p); }
 
 /**
  * The other language for the page on screen. `kare(p)` is called for every frame, so that the light can pass over the
- * object too, and with `null` at the end. Pressed again halfway, the light slows down and goes back.
+ * object too, and with `null` at the end; when it returns true, this frame belongs to the object alone. Pressed again halfway, the light slows down and goes back.
  */
 export function degistir(main, yon, sade, kare) {
   dil = dil === 'tr' ? 'en' : 'tr'; sakla.yaz(dil); document.documentElement.lang = dil;
@@ -115,7 +125,7 @@ export function degistir(main, yon, sade, kare) {
     const dt = Math.min(0.05, Math.max(0, simdi - once) / 1000), son = dil === 'en' ? 1 : 0; once = simdi;
     hiz += ((son ? 1 : -1) / SURE - hiz) * (1 - Math.exp(-dt / 0.06)); p = Math.min(1, Math.max(0, p + hiz * dt));
     if (p === son) { kaldir(s); kare(null); return; }
-    boya(s, p); kare(p); requestAnimationFrame(adim);
+    if (!kare(p)) boya(s, p); requestAnimationFrame(adim);
   };
   boya(s, p); requestAnimationFrame(adim);
 }

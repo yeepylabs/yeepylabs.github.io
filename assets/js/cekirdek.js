@@ -6,31 +6,74 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 /** A phone or tablet: the picture is drawn coarser while it moves, and heavy work waits its turn. */
 export const DOKUNMATIK = matchMedia('(pointer: coarse)').matches;
 
+let boyu = null;
+/** Width and height of the canvas in the page. Asking for them makes the browser lay the page out, so they are kept until they change. */
+export function tuvalBoyu() { if (!boyu) { const c = document.getElementById('tuval'); boyu = [c.clientWidth, c.clientHeight]; } return boyu; }
+addEventListener('resize', () => { boyu = null; });
+new ResizeObserver(() => { boyu = null; }).observe(document.getElementById('tuval'));
+
 // ---- resolution: full at rest, lower while the picture moves, and lower still if frames keep coming late
 const TAM_ORAN = Math.min(Math.max(devicePixelRatio, 2), 3); // at least 2x, so ordinary screens get supersampled edges
 // the steps of a moving picture: on touch devices from 2x down, on a desktop from the screen's own pixels down
-const KADEMELER = DOKUNMATIK ? [2, 1.75, 1.5] : [Math.min(Math.max(devicePixelRatio, 1), 2), Math.min(Math.max(devicePixelRatio * 0.75, 1), 1.5)];
-let oranSimdi = TAM_ORAN, kademe = 0, bekleyen = 0, enKisa = 50, kare = 0, gec = 0;
+const KADEMELER = DOKUNMATIK ? [2, 1.75, 1.5, 1.25, 1] : [Math.min(Math.max(devicePixelRatio, 1), 2), Math.min(Math.max(devicePixelRatio * 0.75, 1), 1.5)];
+let oranSimdi = TAM_ORAN, kademe = 0, bekleyen = 0, enKisa = 50, kare = 0, gec = 0, cokGec = 0, tartildi = false, sanilan = 0;
+// a move that starts before the card of a touch device has been weighed (`tart`): the step of the last visit, the middle one on the first
+if (DOKUNMATIK) try { sanilan = Math.min(KADEMELER.length - 1, +(localStorage.getItem('kademe') ?? 2) || 0); } catch { sanilan = 2; }
+let ekBasamak = 0;
+/** The page on screen shows a world that asks more of the card than the others (its `iner`): a weak phone draws it one step further down. */
+export const agirDunya = (d) => { ekBasamak = d?.iner ?? 0; };
+const ogrenilen = () => Math.max(kademe, sanilan);
+const basamak = () => { const k = ogrenilen(); return k > 1 ? Math.min(k + ekBasamak, KADEMELER.length - 1) : k; };
 export const oran = () => oranSimdi;
 /** The ratio the next move will be drawn in. */
-export const hareketOrani = () => Math.min(KADEMELER[kademe], TAM_ORAN);
+export const hareketOrani = () => Math.min(KADEMELER[basamak()], TAM_ORAN);
 /** The time between two frames of a moving picture. */
-export function olcKare(ms) { if (ms <= 0) return; enKisa = Math.max(6, Math.min(enKisa, ms)); kare++; if (ms > enKisa * 1.6) gec++; }
+export function olcKare(ms) { if (ms <= 0) return; enKisa = Math.max(6, Math.min(enKisa, ms)); kare++; if (ms > enKisa * 1.6) gec++; if (ms > 25) cokGec++; }
+/** To step `k` or further down. Below 1.5x a phone only goes (`COK`) when it misses 60 frames a second. What was learnt holds until the tab is closed. */
+function kademeye(k) { if (k <= kademe) return; kademe = Math.min(k, KADEMELER.length - 1); if (DOKUNMATIK) try { sessionStorage.setItem('kademe', kademe); } catch { /* no storage: it is learnt again */ } }
+if (DOKUNMATIK) try { kademeye(+sessionStorage.getItem('kademe') || 0); } catch { /* as above */ }
 /** The picture starts to move. The step only changes here, never in the middle of a move. */
 export function hizla() {
   clearTimeout(bekleyen);
   if (oranSimdi !== TAM_ORAN) return;
-  if (kare > 30) { if (gec > kare / 4 && kademe < KADEMELER.length - 1) kademe++; kare = gec = 0; }
+  if (kare > 30) {
+    if (gec > kare / 4 && ogrenilen() < (DOKUNMATIK ? 2 : KADEMELER.length - 1)) kademeye(ogrenilen() + 1);
+    if (DOKUNMATIK && cokGec > kare / 12) kademeye(ogrenilen() + (cokGec > kare / 4 ? 2 : 1));
+    kare = gec = cokGec = 0;
+  }
   oranSimdi = hareketOrani();
+}
+/**
+ * At rest, before the first move: how long the card of a touch device takes for `ciz`, the most expensive moment of a move in
+ * full resolution. A weak phone would otherwise only learn from its first moves, and those would stutter.
+ */
+export async function tart(ciz, serbest) {
+  if (!DOKUNMATIK || tartildi) return; tartildi = true;
+  const g = cizici.getContext(); let enAz = Infinity;
+  for (let i = 0; i < 6; i++) { // a card at rest runs slowly: the shortest counts
+    await new Promise(requestAnimationFrame); if (!serbest()) { tartildi = false; return; }
+    const bas = performance.now(); ciz(); const isaret = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); g.flush();
+    while (g.getSyncParameter(isaret, g.SYNC_STATUS) !== g.SIGNALED && performance.now() - bas < 400) await new Promise((ok) => setTimeout(ok, 1));
+    g.deleteSync(isaret); enAz = Math.min(enAz, performance.now() - bas);
+  }
+  sanilan = 0; kademeye(enAz > 18 ? 3 : enAz > 12 ? 2 : 0); try { localStorage.setItem('kademe', kademe); } catch { /* the next visit starts in the middle */ } // 24 ms on a Redmi Note 8 Pro, which cannot hold 60 frames a second above 1.25x
 }
 /** A moment after the picture has come to rest (`serbest` still true) it is drawn once more in full resolution. */
 export function netlestir(serbest, ciz) {
   clearTimeout(bekleyen); bekleyen = setTimeout(() => { if (oranSimdi !== TAM_ORAN && serbest()) { oranSimdi = TAM_ORAN; ciz(); } }, 120);
 }
 
-let mesgul = () => false;
-/** While `f` is true, the loading of worlds waits: a page move is playing, or a film is moving on a touch device. */
-export const nefesteBekle = (f) => { mesgul = f; };
+/** A phone whose frames have come late in spite of a coarser picture. */
+export const zayif = () => DOKUNMATIK && basamak() > 1;
+let isinan = false;
+/** While a warm-up draws at rest, everything is drawn as in the coming move. */
+export const isindir = (f) => { isinan = f; };
+/** A touch device draws a picture that moves: a world then leaves out what is only seen at rest (its `hafif(k)`). */
+export const hafif = () => DOKUNMATIK && (isinan || oranSimdi !== TAM_ORAN);
+
+let mesgul = () => false, donuyor = () => false;
+/** While `f` is true, the loading of worlds waits: a page move is playing, or a film is moving on a touch device. `g`: a move waits for its world. */
+export const nefesteBekle = (f, g) => { mesgul = () => f() || (DOKUNMATIK && yolda && g()); donuyor = g; }; // on a phone not even such a move is disturbed on its way to the pose in which it waits
 /** Lets a frame through between two pieces of heavy work: a transition may be playing while a world is built. */
 export const nefes = () => new Promise((ok) => { let n = 0; const f = () => requestAnimationFrame(() => (mesgul() && n++ < 300 ? f() : setTimeout(ok))); f(); });
 
@@ -41,16 +84,16 @@ let bekledi = 0; // frames the strips have waited; the same limit as in `nefes`
 function bosalt() {
   if (!mesgul()) bekledi = 0; else if (bekledi++ < 300) { requestAnimationFrame(bosalt); return; }
   const son = performance.now() + 4;
-  while (seritler.length && performance.now() < son) seritler.shift()();
+  do seritler.shift()(); while (seritler.length && performance.now() < son && (!DOKUNMATIK || sabitMi())); // the card of a phone needs as long again for what it is handed
   if (seritler.length) requestAnimationFrame(bosalt);
 }
 
 /**
  * A picture as a texture that already lies on the graphics card; `ayar`: its properties, `ters`: flipped. It is opened in a
  * worker and arrives in strips (`acici.js`): a transition may be playing meanwhile. With `hazir`, a texture that has its
- * picture already (from a model) goes to the card the same way; `yol` then only names it.
+ * picture already (from a model) goes to the card the same way; `yol` then only names it. `enCok`: no wider than this.
  */
-export function doku(yol, ters, ayar, hazir) {
+export function doku(yol, ters, ayar, hazir, enCok = 0) {
   if (!acici) {
     acici = new Worker('/assets/js/acici.js');
     acici.onmessage = ({ data }) => beklenen.get(data.no)?.(data);
@@ -71,7 +114,7 @@ export function doku(yol, ters, ayar, hazir) {
       if (seritler.length === 1) requestAnimationFrame(bosalt);
     });
     const resim = hazir?.image; if (resim) hazir.image = { width: resim.width, height: resim.height };
-    acici.postMessage({ no, yol, ters, resim }, resim ? [resim] : []); // handed over: a copy of a large picture takes 50 ms
+    acici.postMessage({ no, yol, ters, resim, enCok, serit: DOKUNMATIK ? 4e5 : 0 }, resim ? [resim] : []); // handed over: a copy of a large picture takes 50 ms
   });
 }
 
@@ -82,7 +125,7 @@ export async function dokulariYukle(r, sahne) {
   for (const t of hepsi) {
     if (mesgul() || performance.now() > son) { await nefes(); son = performance.now() + 4; }
     // a large picture of a model would stop the picture for several frames if it went up in one piece
-    if (t.image instanceof ImageBitmap && t.image.width * t.image.height > 4e6 && !r.properties.get(t).__webglTexture) await doku(t.name, false, null, t);
+    if (t.image instanceof ImageBitmap && t.image.width * t.image.height > (DOKUNMATIK ? 6e5 : 4e6) && !r.properties.get(t).__webglTexture) await doku(t.name, false, null, t);
     else r.initTexture(t);
   }
 }
@@ -96,30 +139,71 @@ export async function golgele(r, sahne, kamera, hedef) {
   if (r.extensions.has('KHR_parallel_shader_compile')) { r.setRenderTarget(hedef); const is = r.compileAsync(sahne, kamera); r.setRenderTarget(onceki); await is; return; }
   const hepsi = []; sahne.traverse((o) => { if (o.material) hepsi.push(o); });
   for (const o of hepsi) {
-    const n = r.info.programs.length;
+    await agir(); const n = r.info.programs.length;
     r.setRenderTarget(hedef); r.compile({ traverse: (f) => f(o), traverseVisible() {} }, kamera, sahne); r.setRenderTarget(onceki);
     await tekTek(r, n);
   }
 }
 
 let dilim = 0; // the end of the time that shaders may take of this frame, shared by everything that builds them
-/** Lets a frame through once the work of this one has taken a few milliseconds. */
-export const soluk = async () => { if (performance.now() > dilim) { await nefes(); dilim = performance.now() + 4; } };
+/** Lets a frame through once the work of this one has taken a few milliseconds; more on a phone when nothing on the screen moves. */
+export const soluk = async () => { if (performance.now() > dilim) { await nefes(); dilim = performance.now() + (!DOKUNMATIK ? 4 : donuyor() ? (sabit ? 30 : 4) : mesgul() ? 4 : 12); } };
 
-/** After a compile: where it runs in the foreground, waits for the shaders that are new since there were `n`, a few milliseconds per frame. */
-export async function tekTek(r, n) {
-  if (r.extensions.has('KHR_parallel_shader_compile')) return;
-  for (const p of r.info.programs.slice(n)) { p.getUniforms(); await soluk(); }
+// ---- work that cannot be cut into pieces. A phone builds shaders in the foreground, one can stop the picture for 400 ms. A move
+// that waits for its world turns around the object meanwhile: before such work the turning comes to rest, and goes on after it.
+let agirSonu = 0, donus = 1, sabit = false, yolda = false, dolu = false; // `dolu`: a studio keeps the card busy
+/** Called in every frame of a waiting move: how much further it turns. `vardi`: it has arrived at the pose in which it waits. */
+export function bekleyis(dt, vardi) {
+  const son = performance.now() < agirSonu ? 0 : 1; donus += (son - donus) * (1 - Math.exp(-dt / 0.1)); if (!son && donus < 0.03) donus = 0;
+  sabit = vardi && donus === 0; yolda = !vardi; return dt * 0.35 * donus;
+}
+/** The waiting picture stands still: there is nothing to draw. */
+export const sabitMi = () => sabit && donuyor();
+/** Lets the card finish what it was given: asked for a result before that, the browser would stand still and wait for it. */
+async function bitsin() {
+  const g = cizici.getContext(), s = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); g.flush();
+  for (let n = 0; n < 400; n++) { await new Promise((ok) => setTimeout(ok, 4)); if (g.getSyncParameter(s, g.SYNC_STATUS) === g.SIGNALED) break; }
+  g.deleteSync(s);
+}
+/** Before a piece of work that may take long. */
+export async function agir() {
+  if (!DOKUNMATIK || cizici.extensions.has('KHR_parallel_shader_compile')) return;
+  if (dolu) { dolu = false; await bitsin(); }
+  for (let n = 0; donuyor() && n < 150; n++) { agirSonu = performance.now() + 250; if (sabit) return; await new Promise(requestAnimationFrame); }
+  if (!donuyor()) { sabit = false; if (mesgul()) await nefes(); }
 }
 
+/**
+ * After a compile: where it runs in the foreground, waits for the shaders that are new since there were `n`, a few milliseconds
+ * per frame. There they also outlive their world: coming back to it must not build them again.
+ */
+export async function tekTek(r, n) {
+  if (r.extensions.has('KHR_parallel_shader_compile')) return;
+  const yeni = r.info.programs.slice(n); if (yeni.length) await bitsin();
+  for (const p of yeni) { p.usedTimes++; p.getUniforms(); await soluk(); }
+}
+
+if (DOKUNMATIK) MeshoptDecoder.useWorkers(1); // on the page itself the house takes several frames of a phone
 export const model = async (ad) => (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/assets/3d/' + ad)).scene;
 
 /** Baked light map: second UV set, not flipped. */
 export const isikHaritasi = (ad) => doku('/assets/3d/' + ad, false, { channel: 1, colorSpace: THREE.SRGBColorSpace, anisotropy: 8 });
 
-export const resim = (yol) => doku(yol, true, { colorSpace: THREE.SRGBColorSpace, anisotropy: 16 });
+// The pictures of a phone screen are 3164 pixels wide. On a small display none of them is ever seen in more than half of that.
+const KUCUK = DOKUNMATIK && Math.min(screen.width, screen.height) * devicePixelRatio < 1500;
+export const resim = (yol) => doku(yol, true, { colorSpace: THREE.SRGBColorSpace, anisotropy: 16 }, null, KUCUK ? 1582 : 0);
 
 let suzgec = null, kalip = null; // shared, never disposed: their shaders would be built again for every world, which blocks
+
+/**
+ * The filter of three.js reads a studio 256 times for every pixel, which keeps the card of a weak phone busy for 200 ms each. On touch
+ * devices a quarter of that, each reading over four times the area (one mip further up): the panels are large and soft anyway.
+ */
+function suzgecKur(r) {
+  const g = new THREE.PMREMGenerator(r); let m = null;
+  if (DOKUNMATIK) Object.defineProperty(g, '_ggxMaterial', { get: () => m, set(x) { m = x; if (x) x.fragmentShader = x.fragmentShader.replace(/GGX_SAMPLES \d+u/, 'GGX_SAMPLES 64u').replace('+ lodBias', '+ lodBias + 1.0'); } });
+  return g;
+}
 
 /** Environment made of glowing panels: [width, height, x, y, z, colour, strength]. Panels face the origin. */
 export function studyo(r, paneller, zemin = '#000000') {
@@ -128,7 +212,7 @@ export function studyo(r, paneller, zemin = '#000000') {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(renk).multiplyScalar(guc), side: THREE.DoubleSide }));
     p.position.set(x, y, z); p.lookAt(0, 0, 0); s.add(p);
   }
-  suzgec ??= new THREE.PMREMGenerator(r); kalip ??= s.children[0].material;
+  dolu = true; suzgec ??= suzgecKur(r); kalip ??= s.children[0].material;
   const hedef = suzgec.fromScene(s, 0, 0.1, 100, { size: 512 }), t = hedef.texture;
   t.userData.hedef = hedef; // only disposing the target frees it, and this kind of texture does not know its target
   suzgec._sourceTarget.dispose(); // over 16 MB; it comes back by itself when it is needed again
@@ -156,10 +240,11 @@ export function blok(w, h, d, kose, pah, adim = 6) {
   return g;
 }
 
+let govdeSekli = null; // the same in every world; it takes a phone 50 ms to work out
 /** Phone in landscape, metres, front face towards +z. The screen texture is stretched over the whole display. */
 export function telefon(ekranDokusu, cevre) {
   const g = new THREE.Group();
-  const govde = new THREE.Mesh(blok(0.1585, 0.075, 0.008, 0.0125, 0.0018), new THREE.MeshStandardMaterial({ color: '#4b4c50', metalness: 1, roughness: 0.32, envMap: cevre }));
+  const govde = new THREE.Mesh(govdeSekli ??= blok(0.1585, 0.075, 0.008, 0.0125, 0.0018), new THREE.MeshStandardMaterial({ color: '#4b4c50', metalness: 1, roughness: 0.32, envMap: cevre }));
   const cam = new THREE.Mesh(new THREE.ShapeGeometry(yuvarlak(0.1562, 0.0727, 0.0115), 24), new THREE.MeshStandardMaterial({ color: '#050506', roughness: 0.12, envMap: cevre }));
   cam.position.z = 0.00403;
   const w = 0.1536, h = w * 1458 / 3164, e = new THREE.ShapeGeometry(yuvarlak(w, h, 0.0098), 24), p = e.attributes.position, uv = e.attributes.uv;

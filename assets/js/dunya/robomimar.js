@@ -1,6 +1,6 @@
 // RoboMimar "Gün": the furnished house stands on the sheet that carries its own plan, in low morning sun.
 import * as THREE from 'three';
-import { darKayma, doku, DOKUNMATIK, isikHaritasi, model, perspektif } from '../cekirdek.js';
+import { darKayma, doku, DOKUNMATIK, isikHaritasi, model, perspektif, soluk } from '../cekirdek.js';
 import { dil } from '../dil.js';
 import { ara } from '../gecis.js';
 
@@ -21,6 +21,19 @@ export const fon = ['#e9dcc6', '#f3ebdd', '#fbf3e3'], fonAci = [115, 0.45], yon 
 const kar = (a, b, k) => a + (b - a) * k, kar3 = (a, b, k) => a.map((x, i) => kar(x, b[i], k));
 const YUKSEK = 3.4, YOK = -0.2;                // the planes that build the house: everything stands, nothing does
 const SABAH = 560;                             // minutes: the sun of the opening, 09:20
+
+/** The shapes of several meshes as one, in the space of `kok`. */
+async function tekParca(kok, agler) {
+  const ters = kok.matrixWorld.clone().invert(), m = new THREE.Matrix4(), v = new THREE.Vector3(), say = (f) => agler.reduce((x, o) => x + f(o.geometry), 0);
+  const P = new Float32Array(say((g) => g.attributes.position.count) * 3), I = new Uint32Array(say((g) => g.index.count)); let n = 0, k = 0;
+  for (const o of agler) {
+    const p = o.geometry.attributes.position, ix = o.geometry.index.array; m.multiplyMatrices(ters, o.matrixWorld); const ayna = m.determinant() < 0;
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m).toArray(P, (n + i) * 3); if (i % 4096 === 4095) await soluk(); }
+    for (let i = 0; i < ix.length; i += 3) { I[k++] = n + ix[i]; I[k++] = n + ix[i + (ayna ? 2 : 1)]; I[k++] = n + ix[i + (ayna ? 1 : 2)]; }
+    n += p.count; await soluk();
+  }
+  return new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(P, 3)).setIndex(new THREE.BufferAttribute(I, 1));
+}
 
 export async function kur(r, main) {
   const [ev, gok, plan, adlar] = await Promise.all([model('ev.glb'), isikHaritasi('ev-isik.webp'), planDokusu(r, 'plan', THREE.RedFormat), planDokusu(r, 'ad', THREE.RGFormat)]);
@@ -47,7 +60,20 @@ export async function kur(r, main) {
     if (o.material.transmission) Object.assign(o.material, { transmission: 0, transparent: true, opacity: 0.16, depthWrite: false });
     if (g?.name === 'duvar' && !o.material.transparent && !o.material.transmission) { o.material.side = THREE.FrontSide; duvarlar.push(o); }
   });
-  for (const o of duvarlar) { const d = new THREE.Mesh(o.geometry, dolgu); o.add(d); }
+  // Every mesh on its own costs a phone about as much time as its triangles, and the house has 61 of them, each drawn for the shadow
+  // too: the filling of the cut walls is one piece, and so are all things that cast a shadow under the same planes.
+  ev.updateMatrixWorld(true); ev.add(new THREE.Mesh(await tekParca(ev, duvarlar), dolgu));
+  const golgeler = new Map();
+  ev.traverse((o) => {
+    if (!o.castShadow) return; const m = o.material; if (m.alphaTest || m.alphaMap) return; // leaves need their picture
+    const ad = m.clippingPlanes.map((p) => Object.values(kendi).indexOf(p)).join() + m.side; if (!golgeler.has(ad)) golgeler.set(ad, []); golgeler.get(ad).push(o);
+  });
+  for (const agler of golgeler.values()) {
+    const g = await tekParca(ev, agler), { side, clippingPlanes } = agler[0].material, m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side, clippingPlanes, clipShadows: true, colorWrite: false, depthWrite: false }));
+    for (const o of agler) o.castShadow = false;
+    m.castShadow = true; g.setDrawRange(0, 0); m.onBeforeShadow = () => g.setDrawRange(0, Infinity); m.onAfterShadow = () => g.setDrawRange(0, 0); // nothing of it in the picture itself
+    ev.add(m);
+  }
   const bina = new THREE.Group(); bina.position.set(5, 1.5, -4.5); ev.position.sub(bina.position); bina.add(ev); // origin in the middle of the house
   sahne.add(bina);
   const cizim = new THREE.Mesh(new THREE.PlaneGeometry(23.25, 27.75), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { h: { value: plan }, ad: { value: adlar }, gec, arsa, renk: { value: new THREE.Color('#22406e').convertLinearToSRGB() } },
@@ -102,8 +128,13 @@ export async function kur(r, main) {
     const x = yer.kes + (TAM - yer.kes) * k * k * (3 - 2 * k), ad = [x, yer.duvar, yer.esya, yer.zemin, yer.saat].join(); if (ad === cizilen) return; cizilen = ad;
     kesit[0].constant = x; for (const n of ['duvar', 'esya', 'zemin']) kendi[n].constant = yer[n];
     bos.value = 1 - Math.min(1, Math.max(0, yer.esya / 1.2));
-    gunesli(yer.saat); gunes.shadow.needsUpdate = true;
+    gunesli(yer.saat); golgesiz = true;
+    if (!hafifte || kareNo++ % 2 === 0) golgeCiz();
   };
+  /** While the picture moves on a phone, the shadow is drawn in every other frame; at rest always the one that belongs to it. */
+  let hafifte = false, golgesiz = false, kareNo = 0;
+  const golgeCiz = () => { gunes.shadow.needsUpdate = true; golgesiz = false; };
+  const hafif = (k) => { hafifte = k; if (!k && golgesiz) golgeCiz(); };
 
   // The visitor's moment: the sun is moved through the day, and the shadows walk through the house.
   const kol = main.querySelector('#gunes'), saat = main.querySelector('#saat'), yazdir = () => { saat.value = `${String(Math.floor(secilen / 60)).padStart(2, '0')}:${String(secilen % 60).padStart(2, '0')}`; };
@@ -124,6 +155,6 @@ export async function kur(r, main) {
     };
     adim = requestAnimationFrame(git);
   };
-  const d = { sahne, kamera, kadraj, kahraman: { nesne: bina, kutu: new THREE.Vector3(...bicim.kutu) }, yaklas, film, uclar: [0, ISIK], yak: () => ayarla(SABAH), dil: cevirAd };
+  const d = { sahne, kamera, kadraj, kahraman: { nesne: bina, kutu: new THREE.Vector3(...bicim.kutu) }, yaklas, film, hafif, iner: 1, uclar: [0, ISIK], yak: () => ayarla(SABAH), dil: cevirAd };
   return d;
 }

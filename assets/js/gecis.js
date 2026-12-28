@@ -3,7 +3,7 @@
 // What the visitor sees: one calm camera path from the one resting picture to the other. The light of the old world goes down,
 // a long studio strip glides over the object, and the light of the new world comes up behind it, softly, across the window.
 import * as THREE from 'three';
-import { hareketOrani, KAHRAMAN, oran, ORTAM, parla, USTLUK } from './cekirdek.js';
+import { DOKUNMATIK, hafif, hareketOrani, isindir, KAHRAMAN, oran, ORTAM, parla, tuvalBoyu, USTLUK, zayif } from './cekirdek.js';
 
 const Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 
@@ -33,34 +33,34 @@ const sondur = new THREE.ShaderMaterial({ vertexShader: TAM, fragmentShader: 'un
   transparent: true, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
 
 /**
- * Puts the two finished pictures together along a very wide soft edge. They are copies of what the canvas itself has drawn, so
- * colours and smooth edges stay those of the resting page. The page colour of `alt` is part of its picture: the real page
- * behind the canvas is already the one of `ust`.
+ * Lays the finished picture of `alt` over that of `ust` along a very wide soft edge. It is a copy of what the canvas itself has
+ * drawn, so colours and smooth edges stay those of the resting page. The page colour of `alt` is part of its picture: the real
+ * page behind the canvas is already the one of `ust`. Only one copy: on a phone each one costs as much as a small world.
  */
-const birlestir = new THREE.ShaderMaterial({ vertexShader: TAM, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending,
-  uniforms: { a: { value: null }, b: { value: null }, boy: { value: new THREE.Vector2() }, yon: { value: new THREE.Vector2() }, egim: { value: new THREE.Vector2() }, orta: { value: 0.55 }, s: { value: 0 }, fon: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] } },
-  fragmentShader: `uniform sampler2D a, b; uniform vec2 boy, yon, egim; uniform float s, orta; uniform vec3 fon[3];
+const birlestir = new THREE.ShaderMaterial({ vertexShader: TAM, depthTest: false, depthWrite: false, toneMapped: false, transparent: true,
+  blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+  uniforms: { a: { value: null }, boy: { value: new THREE.Vector2() }, yon: { value: new THREE.Vector2() }, egim: { value: new THREE.Vector2() }, orta: { value: 0.55 }, s: { value: 0 }, fon: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] } },
+  fragmentShader: `uniform sampler2D a; uniform vec2 boy, yon, egim; uniform float s, orta; uniform vec3 fon[3];
     void main() {
-      vec2 p = gl_FragCoord.xy / boy; vec4 x = texture2D(a, p), y = texture2D(b, p);
+      vec2 p = gl_FragCoord.xy / boy; vec4 x = texture2D(a, p);
       float e = egim == vec2(0.0) ? length(vec2((p.x - 0.5) / 0.9, (1.0 - p.y) / 0.6)) // the page of the home world: radial-gradient(90% 60% at 50% 0%, …)
         : clamp(dot(p - 0.5, egim) + 0.5, 0.0, 1.0);                                   // linear-gradient(…)
       vec3 f = e < orta ? mix(fon[0], fon[1], e / orta) : mix(fon[1], fon[2], min(1.0, (e - orta) / (1.0 - orta)));
       const float EN = 0.95;                                        // width of the edge; the window is 1
       float yer = dot(p - 0.5, yon) / (abs(yon.x) + abs(yon.y)) + 0.5, k = clamp((s * (1.0 + EN) - yer) / EN, 0.0, 1.0);
       k = k * k * k * (k * (k * 6.0 - 15.0) + 10.0);
-      vec4 c = mix(vec4(x.rgb + f * (1.0 - x.a), 1.0), y, k);
       float tane = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5; // hides steps in the dark
-      gl_FragColor = vec4(clamp(c.rgb + tane / 255.0, 0.0, 1.0), c.a);
+      gl_FragColor = vec4(max((x.rgb + f * (1.0 - x.a)) * (1.0 - k) + tane / 255.0, 0.0), 1.0 - k); // the blending adds k times what is there
     }` });
 /** Asks for the shaders of the two, which the first move would wait for. One for all worlds: they are not tone mapped. */
 export const maskeDerle = (r) => { for (const m of [sondur, birlestir]) { ekran.material = m; r.compile(ekran, duz); } };
 
-const kopya = [null, null];
+let kopya = null, kopyasi = null; // the texture; the world it shows and the moment, if it may be used once more
 /** A copy of the canvas. `isinma`: a warm-up at rest makes it in the size of the coming move, not of the canvas as it is now. */
-function kopyala(r, i, isinma) {
-  const c = r.domElement, width = isinma ? Math.floor(c.clientWidth * hareketOrani()) : c.width, height = isinma ? Math.floor(c.clientHeight * hareketOrani()) : c.height;
-  if (kopya[i]?.image.width !== width || kopya[i].image.height !== height) { kopya[i]?.dispose(); kopya[i] = new THREE.FramebufferTexture(width, height); }
-  r.copyFramebufferToTexture(kopya[i]); return kopya[i];
+function kopyala(r, isinma) {
+  const c = r.domElement, [w, h] = tuvalBoyu(), width = isinma ? Math.floor(w * hareketOrani()) : c.width, height = isinma ? Math.floor(h * hareketOrani()) : c.height;
+  if (kopya?.image.width !== width || kopya.image.height !== height) { kopya?.dispose(); kopya = new THREE.FramebufferTexture(width, height); }
+  r.copyFramebufferToTexture(kopya); return kopya;
 }
 
 // ---- camera. A picture is described from the object's own front face, in widths of the object, so it fits every world:
@@ -110,9 +110,10 @@ function kamera(d, p, w, h) {
 function dunyaCiz(r, d, w, h, { poz = null, uzak = 0, isik = 1, oda = 0, serit = 0, aci = 0, don = 0 } = {}) {
   r.toneMapping = d.ton; r.toneMappingExposure = d.poz;
   if (!d.karanlik) isik = 1; // a bright world is not dimmed: the sweep itself is its light
-  d.yaklas?.(uzak, isik);
+  d.hafif?.(hafif()); d.yaklas?.(uzak, isik);
   let k = d.kamera;
   if (poz) k = kamera(d, poz, w, h); else { d.kadraj(w, h); k.updateProjectionMatrix(); }
+  d.gorulen?.(k); // a world that leaves out what lies outside the picture
   // the studio travels with the camera, otherwise metal turns black as we go around it
   if (d.kahraman) d.sahne.environmentRotation.setFromQuaternion(k.quaternion.clone().multiply(d.kamera.quaternion.clone().invert()).multiply(new THREE.Quaternion().setFromAxisAngle(Y, don)));
   if (!d.karanlik) { k.layers.enableAll(); r.render(d.sahne, k); return; } // in one piece, so its sun and shadows reach everything
@@ -133,7 +134,7 @@ function dunyaCiz(r, d, w, h, { poz = null, uzak = 0, isik = 1, oda = 0, serit =
 }
 
 export function boyut(r) {
-  const c = r.domElement, w = c.clientWidth, h = c.clientHeight, s = r.getSize(new THREE.Vector2());
+  const [w, h] = tuvalBoyu(), s = r.getSize(new THREE.Vector2());
   if (r.getPixelRatio() !== oran()) r.setPixelRatio(oran());
   if (s.x !== w || s.y !== h) r.setSize(w, h, false);
   return [w, h];
@@ -160,13 +161,15 @@ export function ciz(r, alt, ust, t, ek = 0, isinma = false) {
   // while waiting for a download the camera keeps breathing; at both ends this is gone
   const nefes = Math.sin(ek * 3) * e.git * (1 - e.gel), yol = { ...poz, q: new THREE.Quaternion().setFromAxisAngle(Y, 0.12 * nefes).multiply(poz.q) };
   const ortak = { poz: t > 0 && t < 1 ? yol : null, aci: 0.34 * e.kay + 0.2 * nefes };
-  r.clear();
-  if (s < 1) dunyaCiz(r, A, w, h, { ...ortak, uzak: e.git, isik: e.altIsik, oda: e.altOda, serit: e.altSerit });
-  if (s > 0 && s < 1) { birlestir.uniforms.a.value = kopyala(r, 0, isinma); r.clear(); }
+  isindir(isinma); r.clear();
+  // A weak phone cannot draw two worlds in one frame: the one that goes is drawn in every other, in between its last copy is good enough
+  const eski = zayif() && !isinma && s > 0 && s < 1 && kopyasi?.d === A && Math.abs(kopyasi.t - t) < 0.03 && kopya.image.width === r.domElement.width && kopya.image.height === r.domElement.height;
+  if (s < 1 && !eski) dunyaCiz(r, A, w, h, { ...ortak, uzak: e.git, isik: e.altIsik, oda: e.altOda, serit: e.altSerit });
+  if (s > 0 && s < 1 && !eski) { birlestir.uniforms.a.value = kopyala(r, isinma); r.clear(); }
+  kopyasi = s > 0 && s < 1 && !eski && !isinma ? { d: A, t } : null;
   if (s > 0) dunyaCiz(r, B, w, h, { ...ortak, uzak: 1 - e.gel, isik: e.ustIsik, oda: e.ustOda, serit: e.ustSerit });
   if (s > 0 && s < 1) {
-    const u = birlestir.uniforms; u.b.value = kopyala(r, 1, isinma); r.clear();
-    u.boy.value.set(r.domElement.width, r.domElement.height); u.yon.value.set(...B.yon); u.s.value = s;
+    const u = birlestir.uniforms; u.boy.value.set(r.domElement.width, r.domElement.height); u.yon.value.set(...B.yon); u.s.value = s;
     u.fon.value.forEach((v, i) => { const c = new THREE.Color(A.fon[i] ?? A.fon[0]).convertLinearToSRGB(); v.set(c.r, c.g, c.b); });
     if (A.fonAci) { // the angle and length of a CSS gradient line
       const q = A.fonAci[0] * Math.PI / 180, x = w * Math.sin(q), y = h * Math.cos(q); u.egim.value.set(x, y).divideScalar(Math.abs(x) + Math.abs(y));
@@ -174,6 +177,7 @@ export function ciz(r, alt, ust, t, ek = 0, isinma = false) {
     u.orta.value = A.fonAci?.[1] ?? 0.55;
     bas(r, birlestir);
   }
+  isindir(false);
   if (alt.main) yazi(alt.main, 1 - e.altYazi, -10);
   if (ust.main) { ust.main.style.visibility = s > 0 ? '' : 'hidden'; yazi(ust.main, e.ustYazi, 16); }
 }
@@ -194,12 +198,43 @@ const SATIR = '.arka > *, .ust > *, h1, h2, .on p, .on tr, .dugme, .ikinci, .lam
 /** The lines on screen: not those in other states of a film. */
 const satir = (main) => { if (!satirlar.has(main)) satirlar.set(main, [...main.querySelectorAll(SATIR)].filter((el) => { const h = el.closest('.hal'); return !h || h === main || h.classList.contains('acik'); })); return satirlar.get(main); };
 
+/**
+ * A phone paints the whole text again for every frame in which a line fades (10 ms). As the place in a stopped animation the same
+ * values only move finished pictures of the lines; nothing is scaled, so they stay sharp. `y`: 0 hidden … 1 in its place, `null`: as in the style sheet.
+ */
+const canlar = new WeakMap();
+function canlandir(el, y, yol) {
+  if (el.ikizi) canlandir(el.ikizi, y, yol); // its twin in the other language, while that is changing
+  let c = canlar.get(el); if (y === null) { if (c) { c.a.cancel(); canlar.delete(el); } return; }
+  if (c?.yol !== yol) { // by whole pixels of the screen: a line that stands between two of them is painted again
+    const n = Math.max(1, Math.round(Math.abs(yol) * devicePixelRatio)), kareler = { opacity: [0, 1], ...(yol && { translate: [`0 ${Math.sign(yol) * n / devicePixelRatio}px`, '0 0'], easing: `steps(${n})` }) };
+    if (c) c.a.effect.setKeyframes(kareler); else { c = { a: el.animate(kareler, { duration: 1000, fill: 'both' }) }; c.a.pause(); canlar.set(el, c); }
+    c.yol = yol;
+  }
+  if (c.y !== y) c.a.currentTime = (c.y = y) * 1000;
+}
+
+const yolu = (el, yol) => (el.parentNode.classList.contains('arka') ? 0 : yol);
+/** The pictures of the lines on screen, before a move takes them away: made all at once they would hold up its first frames. */
+export function yaziHazirla(main) { for (const el of satir(main)) canlandir(el, 1, yolu(el, -10)); satirlar.delete(main); } // another state of its film may be on screen when it is asked for next
+/** The lines of `main` in their place. A phone keeps their pictures for the next move. */
+export function yaziDur(main) { if (DOKUNMATIK) { yazi(main, 1, -10); satirlar.delete(main); } else temizle(main); }
+
+/** A page has arrived: like `temizle`, but on a phone the lines keep the pictures of the move. Made anew they would hold up the next one. */
+export function yaziKal(main, haller) {
+  if (!DOKUNMATIK) { temizle(main); haller.forEach(temizle); return; }
+  for (const h of haller) if (!h.classList.contains('acik')) temizle(h);
+  satirlar.delete(main); for (const el of [main, ...satir(main)]) for (const p of ['visibility', 'opacity', 'translate']) el.style.removeProperty(p);
+  yaziHazirla(main);
+}
+
 /** `k`: 0 nothing, 1 everything; `yol`: pixels the lines come from (or go to); `sabit(el)`: 0 or 1 for a line that does not take part. */
 export function yazi(main, k, yol, sabit) {
   const l = satir(main), SIRA = 0.5; // share of the time given to the lines starting one after another
   l.forEach((el, i) => {
-    const s = sabit?.(el) ?? null; if (s !== null) { el.style.opacity = s ? '' : '0'; return; }
+    const s = sabit?.(el) ?? null; if (s !== null) { canlandir(el, null); el.style.opacity = s ? '' : '0'; return; }
     const x = Math.min(1, Math.max(0, (k - SIRA * i / Math.max(1, l.length - 1)) / (1 - SIRA))), y = 1 - (1 - x) ** 3;
+    if (DOKUNMATIK) { if (x > 0 || canlar.has(el)) canlandir(el, y, yolu(el, yol)); el.style.visibility = x > 0 ? '' : 'hidden'; return; } // a picture for each line that shows, made when it comes
     el.style.opacity = x < 1 ? y.toFixed(4) : '';
     if (!el.parentNode.classList.contains('arka')) el.style.translate = x < 1 ? `0 ${((1 - y) * yol).toFixed(2)}px` : ''; // the background is placed with it el.style.visibility = x > 0 ? '' : 'hidden';
   });
@@ -207,6 +242,6 @@ export function yazi(main, k, yol, sabit) {
 
 /** Removes everything `ciz` has set on a page. */
 export function temizle(main) {
-  for (const el of [main, ...satir(main)]) for (const p of ['visibility', 'opacity', 'translate']) el.style.removeProperty(p);
+  for (const el of [main, ...satir(main)]) { canlandir(el, null); for (const p of ['visibility', 'opacity', 'translate']) el.style.removeProperty(p); }
   satirlar.delete(main);
 }
