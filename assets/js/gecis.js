@@ -194,7 +194,8 @@ function ayniDunya(r, alt, ust, t) {
 }
 
 // ---- text: line after line, a short way and never scaled
-const SATIR = '.arka > *, .ust > *, h1, h2, .on p, .on tr, .dugme, .ikinci, .lamba, .urunler a, .on li, .duraklar', satirlar = new WeakMap();
+// not `.adres`: its world shows and hides it (`stok.js`)
+const SATIR = '.arka > *, .ust > *, h1, h2, .on p:not(.adres), .on tr, .dugme, .ikinci, .lamba, .urunler a, .on li, .duraklar', satirlar = new WeakMap();
 /** The lines on screen: not those in other states of a film. */
 const satir = (main) => { if (!satirlar.has(main)) satirlar.set(main, [...main.querySelectorAll(SATIR)].filter((el) => { const h = el.closest('.hal'); return !h || h === main || h.classList.contains('acik'); })); return satirlar.get(main); };
 
