@@ -4,7 +4,6 @@
 import { cevir } from './dil.js';
 
 const TELEFON = matchMedia('(max-width: 760px), (max-aspect-ratio: 1/1)');
-const oku = async (yol) => new DOMParser().parseFromString(await (await fetch(yol)).text(), 'text/html');
 
 const nav = document.createElement('nav'); nav.className = 'harita'; nav.ariaLabel = 'Site haritası'; nav.dataset.enLabel = 'Site map';
 let ana, urunler = [];   // the home row; { yol, a, grup, duraklar } of every product
@@ -17,7 +16,8 @@ function satir(href, kaynak, sinif) {
   return a;
 }
 
-export async function kur() {
+/** `oku(path)` gives the HTML of a page. */
+export async function kur(oku) {
   const ev = await oku('/'), yollar = [...ev.querySelectorAll('.urunler a')].map((a) => [a.getAttribute('href'), a.querySelector('b')]);
   const sayfalar = await Promise.all(yollar.map(([y]) => oku(y)));
   ana = satir('/', ev.querySelector('.marka'), 'urun'); nav.append(ana);

@@ -3,7 +3,8 @@
 // What the visitor sees: one calm camera path from the one resting picture to the other. The light of the old world goes down,
 // a long studio strip glides over the object, and the light of the new world comes up behind it, softly, across the window.
 import * as THREE from 'three';
-import { DOKUNMATIK, GECISTE, hafif, hareketOrani, isindir, KAHRAMAN, oran, ORTAM, parla, tuvalBoyu, USTLUK, zayif } from './cekirdek.js';
+import { cevir, DOKUNMATIK, GECISTE, hafif, hareketOrani, isindir, KAHRAMAN, oran, ORTAM, parla, tuvalBoyu, USTLUK, zayif } from './cekirdek.js';
+import { BASLIK, tur, yuzey } from './yuzey.js';
 
 const Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 
@@ -24,25 +25,23 @@ const evre = (t) => ({
 });
 
 // ---- full-screen helpers: they write clip coordinates directly
-const duz = new THREE.Camera(), ekran = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), TAM = 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }';
+const duz = new THREE.Camera(), ekran = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), TAM = `${BASLIK} in vec3 position; void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+const USTE = { transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending };
 ekran.frustumCulled = false;
 const bas = (r, m) => { ekran.material = m; r.render(ekran, duz); };
 
 /** Lets the page behind the canvas show through as the room goes dark. */
-const sondur = new THREE.ShaderMaterial({ vertexShader: TAM, fragmentShader: 'uniform float k; void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, k); }', uniforms: { k: { value: 0 } },
-  transparent: true, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+tur('sondur', TAM, `${BASLIK} uniform float k; out vec4 cikti; void main() { cikti = vec4(0.0, 0.0, 0.0, k); }`, () => ({ k: 0 }));
+const sondur = yuzey('sondur', {}, { ...USTE, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
 
 /**
  * Lays the finished picture of `alt` over that of `ust` along a very wide soft edge. It is a copy of what the canvas itself has
  * drawn, so colours and smooth edges stay those of the resting page. The page colour of `alt` is part of its picture: the real
  * page behind the canvas is already the one of `ust`. Only one copy: on a phone each one costs as much as a small world.
  */
-const birlestir = new THREE.ShaderMaterial({ vertexShader: TAM, depthTest: false, depthWrite: false, toneMapped: false, transparent: true,
-  blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-  uniforms: { a: { value: null }, boy: { value: new THREE.Vector2() }, yon: { value: new THREE.Vector2() }, egim: { value: new THREE.Vector2() }, orta: { value: 0.55 }, s: { value: 0 }, fon: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] } },
-  fragmentShader: `uniform sampler2D a; uniform vec2 boy, yon, egim; uniform float s, orta; uniform vec3 fon[3];
+tur('birlestir', TAM, `${BASLIK} uniform sampler2D a; uniform vec2 boy, yon, egim; uniform float s, orta; uniform vec3 fon[3]; out vec4 cikti;
     void main() {
-      vec2 p = gl_FragCoord.xy / boy; vec4 x = texture2D(a, p);
+      vec2 p = gl_FragCoord.xy / boy; vec4 x = texture(a, p);
       float e = egim == vec2(0.0) ? length(vec2((p.x - 0.5) / 0.9, (1.0 - p.y) / 0.6)) // the page of the home world: radial-gradient(90% 60% at 50% 0%, …)
         : clamp(dot(p - 0.5, egim) + 0.5, 0.0, 1.0);                                   // linear-gradient(…)
       vec3 f = e < orta ? mix(fon[0], fon[1], e / orta) : mix(fon[1], fon[2], min(1.0, (e - orta) / (1.0 - orta)));
@@ -50,10 +49,10 @@ const birlestir = new THREE.ShaderMaterial({ vertexShader: TAM, depthTest: false
       float yer = dot(p - 0.5, yon) / (abs(yon.x) + abs(yon.y)) + 0.5, k = clamp((s * (1.0 + EN) - yer) / EN, 0.0, 1.0);
       k = k * k * k * (k * (k * 6.0 - 15.0) + 10.0);
       float tane = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5; // hides steps in the dark
-      gl_FragColor = vec4(max((x.rgb + f * (1.0 - x.a)) * (1.0 - k) + tane / 255.0, 0.0), 1.0 - k); // the blending adds k times what is there
-    }` });
-/** Asks for the shaders of the two, which the first move would wait for. One for all worlds: they are not tone mapped. */
-export const maskeDerle = (r) => { for (const m of [sondur, birlestir]) { ekran.material = m; r.compile(ekran, duz); } };
+      cikti = vec4(max((x.rgb + f * (1.0 - x.a)) * (1.0 - k) + tane / 255.0, 0.0), 1.0 - k); // the blending adds k times what is there
+    }`, () => ({ a: null, boy: new THREE.Vector2(), yon: new THREE.Vector2(), egim: new THREE.Vector2(), orta: 0.55, s: 0, fon: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] }));
+const birlestir = yuzey('birlestir', {}, { ...USTE, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+export const turler = ['sondur', 'birlestir'];
 
 let kopya = null, kopyasi = null; // the texture; the world it shows and the moment, if it may be used once more
 /** A copy of the canvas. `isinma`: a warm-up at rest makes it in the size of the coming move, not of the canvas as it is now. */
@@ -106,16 +105,17 @@ function kamera(d, p, w, h) {
 }
 
 // ---- drawing
-/** `uzak`: 0 at rest, 1 fully away from it; `isik`: light on the object; `oda`: 1 when the room is dark; `serit`: the studio strip, `don`: the studio turned around the object. */
+/** Clears the canvas and draws a world. `uzak`: 0 at rest, 1 fully away from it; `isik`: light on the object; `oda`: 1 when the room is dark; `serit`: the studio strip, `don`: the studio turned around the object. */
 function dunyaCiz(r, d, w, h, { poz = null, uzak = 0, isik = 1, oda = 0, serit = 0, aci = 0, don = 0 } = {}) {
-  r.toneMapping = d.ton; r.toneMappingExposure = d.poz;
+  r.toneMappingExposure = d.poz;
   if (!d.karanlik) isik = 1; // a bright world is not dimmed: the sweep itself is its light
   d.hafif?.(hafif()); d.yaklas?.(uzak, isik);
   let k = d.kamera;
   if (poz) k = kamera(d, poz, w, h); else { d.kadraj(w, h); k.updateProjectionMatrix(); }
   d.gorulen?.(k); // a world that leaves out what lies outside the picture
+  r.clear(); // only now: a world may just have drawn into maps of its own, and a phone would have to carry the picture back and forth for that
   // the studio travels with the camera, otherwise metal turns black as we go around it
-  if (d.kahraman) d.sahne.environmentRotation.setFromQuaternion(k.quaternion.clone().multiply(d.kamera.quaternion.clone().invert()).multiply(new THREE.Quaternion().setFromAxisAngle(Y, don)));
+  if (d.don) cevir(d.don, k.quaternion.clone().multiply(d.kamera.quaternion.clone().invert()).multiply(new THREE.Quaternion().setFromAxisAngle(Y, don)));
   if (!d.karanlik) { k.layers.enableAll(); r.render(d.sahne, k); return; } // in one piece, so its sun and shadows reach everything
   if (oda < 1) {
     k.layers.set(ORTAM); r.render(d.sahne, k);
@@ -140,15 +140,15 @@ export function boyut(r) {
   return [w, h];
 }
 
-export function dur(r, d, ek) { const [w, h] = boyut(r); r.clear(); dunyaCiz(r, d, w, h, ek); }
+export function dur(r, d, ek) { const [w, h] = boyut(r); dunyaCiz(r, d, w, h, ek); }
 
 /**
  * The light of a language change on the object at rest: the strip on dark worlds, in the direction of the text, and turning
  * reflections in a bright metal world. An object lit by its own studio is bright already and needs less of the strip.
  */
 export function isikGecir(r, d, p) {
-  if (d.parilti) dur(r, d, { serit: 16 * p * p * (1 - p) * (1 - p) * (d.sahne.environment ? 0.28 : 1), aci: 0.7 * (p - 0.5) * Math.sign(d.yon[0]) });
-  else if (d.sahne.environment) dur(r, d, { don: -0.45 * Math.sin(Math.PI * p) ** 2 });
+  if (d.parilti) dur(r, d, { serit: 16 * p * p * (1 - p) * (1 - p) * (d.don ? 0.28 : 1), aci: 0.7 * (p - 0.5) * Math.sign(d.yon[0]) });
+  else if (d.don) dur(r, d, { don: -0.45 * Math.sin(Math.PI * p) ** 2 });
   else return false;
   return true;
 }
@@ -161,11 +161,11 @@ export function ciz(r, alt, ust, t, ek = 0, isinma = false) {
   // while waiting for a download the camera keeps breathing; at both ends this is gone
   const nefes = Math.sin(ek * 3) * e.git * (1 - e.gel), yol = { ...poz, q: new THREE.Quaternion().setFromAxisAngle(Y, 0.12 * nefes).multiply(poz.q) };
   const ortak = { poz: t > 0 && t < 1 ? yol : null, aci: 0.34 * e.kay + 0.2 * nefes };
-  isindir(isinma); r.clear();
-  // A weak phone cannot draw two worlds in one frame: the one that goes is drawn in every other, in between its last copy is good enough
-  const eski = zayif() && !isinma && s > 0 && s < 1 && kopyasi?.d === A && Math.abs(kopyasi.t - t) < 0.03 && kopya.image.width === r.domElement.width && kopya.image.height === r.domElement.height;
+  isindir(isinma);
+  // A weak device cannot draw two worlds in one frame: the one that goes is drawn in every other, in between its last copy is good enough
+  const eski = (DOKUNMATIK ? zayif() : hafif()) && !isinma && s > 0 && s < 1 && kopyasi?.d === A && Math.abs(kopyasi.t - t) < 0.03 && kopya.image.width === r.domElement.width && kopya.image.height === r.domElement.height;
   if (s < 1 && !eski) dunyaCiz(r, A, w, h, { ...ortak, uzak: e.git, isik: e.altIsik, oda: e.altOda, serit: e.altSerit });
-  if (s > 0 && s < 1 && !eski) { birlestir.uniforms.a.value = kopyala(r, isinma); r.clear(); }
+  if (s > 0 && s < 1 && !eski) birlestir.uniforms.a.value = kopyala(r, isinma);
   kopyasi = s > 0 && s < 1 && !eski && !isinma ? { d: A, t } : null;
   if (s > 0) dunyaCiz(r, B, w, h, { ...ortak, uzak: 1 - e.gel, isik: e.ustIsik, oda: e.ustOda, serit: e.ustSerit });
   if (s > 0 && s < 1) {

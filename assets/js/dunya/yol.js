@@ -2,6 +2,7 @@
 // Nothing here is in focus: every edge is as soft as the lens makes it (BUL), worked out in the shader, without a blur pass.
 import * as THREE from 'three';
 import { rastgele } from '../cekirdek.js';
+import { AGX, BASLIK, tur, yuzey } from '../yuzey.js';
 
 export const ARALIK = 36, HIZ = 22; // metres between two street lamps, metres per second
 const N = 9 * ARALIK, TUR = 200 * ARALIK; // the lights repeat after N, everything after TUR
@@ -23,8 +24,7 @@ const GOK = `
     float b = gurultu(vec2(yan * 3.0, h * 26.0)) * 0.6 + gurultu(vec2(yan * 7.0 + 4.0, h * 60.0)) * 0.4; // long thin clouds, lit from below
     return c * (1.0 + 0.55 * (smoothstep(0.42, 0.8, b) - 0.3) * smoothstep(0.0, 0.07, h) * smoothstep(0.42, 0.1, h));
   }`;
-const SAHNE = `
-  varying vec3 yon; ${GOK}
+const SAHNE = `${BASLIK} ${AGX} uniform vec3 cameraPosition; in vec3 yon; out vec4 cikti; ${GOK}
   /** Light of the street lamps on a point of the road (x across, z along). */
   vec3 lamba(float x, float z, float y) {
     float a = mod(z + ${f(ARALIK / 2)}, ${f(ARALIK)}) - ${f(ARALIK / 2)}, b = mod(z, ${f(ARALIK)}) - ${f(ARALIK / 2)};
@@ -93,11 +93,20 @@ const SAHNE = `
     vec3 ust = d.y > 0.11 ? g : d.y > -0.01 ? kent(g, yan, d.y) : vec3(0.0), alt = d.y < 0.01 ? zeminde(d, g) : vec3(0.0), c = mix(alt, ust, smoothstep(-BUL, BUL, d.y));
     c = sira(c, d, d.x < 0.0 ? -24.0 : 15.0, d.x < 0.0 ? 11.0 : 23.0);
     c = korkuluk(c, d);
-    gl_FragColor = vec4(c * guc, 1.0);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
+    cikti = vec4(srgb(agx(c * guc)), 1.0);
   }`;
+tur('yol', `${BASLIK} in vec3 position; uniform mat4 projectionMatrix, viewMatrix; out vec3 yon; void main() { vec4 p = inverse(projectionMatrix) * vec4(position.xy, 1.0, 1.0); yon = (inverse(viewMatrix) * vec4(p.xyz / p.w, 0.0)).xyz; gl_Position = vec4(position.xy, 1.0, 1.0); }`, SAHNE, () => ({}));
 
+tur('yolIsik', `${BASLIK} in vec3 position, yer, renk; in vec2 hiz; uniform mat4 projectionMatrix, viewMatrix; uniform float yol; out vec2 q; out vec3 c; out float ic;
+      void main() {
+        float z = mod(yer.z - yol * hiz.x, ${f(N)}) - 4.0; vec4 p = viewMatrix * vec4(yer.xy, -z, 1.0); float w = max(-p.z, 0.01), cekirdek = hiz.y * 0.5 + 0.0036 * w, r = cekirdek * 4.0;
+        q = position.xy; ic = cekirdek / r; p.xy += q * r; gl_Position = z < 1.5 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * p;
+        c = renk * smoothstep(${f(N - 4)}, ${f(N * 0.6)}, z) * smoothstep(1.5, 6.0, z) * mix(0.35, 1.0, exp(-z / 120.0));
+      }`, `${BASLIK} ${AGX} uniform float guc; in vec2 q; in vec3 c; in float ic; out vec4 cikti;
+      void main() {
+        float d = length(q); if (d > 1.0) discard;
+        cikti = vec4(srgb(c * guc * (smoothstep(ic * 1.25, ic * 0.75, d) + 0.11 * pow(1.0 - d, 3.0))), 0.0);
+      }`, () => ({}));
 /** Round, soft images of the lights. `hiz`: 1 stands still beside the road, 2 comes towards us, 0 drives along with us. */
 function isiklar(u) {
   const z = rastgele(11), yer = [], renk = [], hiz = [];
@@ -110,40 +119,17 @@ function sprite(yer, renk, hiz, u) {
   const g = new THREE.InstancedBufferGeometry(), d = new THREE.PlaneGeometry(2, 2);
   g.index = d.index; g.setAttribute('position', d.attributes.position); g.instanceCount = hiz.length / 2;
   g.setAttribute('yer', new THREE.InstancedBufferAttribute(new Float32Array(yer), 3)); g.setAttribute('renk', new THREE.InstancedBufferAttribute(new Float32Array(renk), 3)); g.setAttribute('hiz', new THREE.InstancedBufferAttribute(new Float32Array(hiz), 2));
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...EKLE, uniforms: u,
-    vertexShader: `attribute vec3 yer, renk; attribute vec2 hiz; uniform float yol; varying vec2 q; varying vec3 c; varying float ic;
-      void main() {
-        float z = mod(yer.z - yol * hiz.x, ${f(N)}) - 4.0; vec4 p = viewMatrix * vec4(yer.xy, -z, 1.0); float w = max(-p.z, 0.01), cekirdek = hiz.y * 0.5 + 0.0036 * w, r = cekirdek * 4.0;
-        q = position.xy; ic = cekirdek / r; p.xy += q * r; gl_Position = z < 1.5 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * p;
-        c = renk * smoothstep(${f(N - 4)}, ${f(N * 0.6)}, z) * smoothstep(1.5, 6.0, z) * mix(0.35, 1.0, exp(-z / 120.0));
-      }`,
-    fragmentShader: `uniform float guc; varying vec2 q; varying vec3 c; varying float ic;
-      void main() {
-        float d = length(q); if (d > 1.0) discard;
-        gl_FragColor = vec4(c * guc * (smoothstep(ic * 1.25, ic * 0.75, d) + 0.11 * pow(1.0 - d, 3.0)), 0.0);
-        #include <colorspace_fragment>
-      }` }));
+  const m = new THREE.Mesh(g, yuzey('yolIsik', u, EKLE));
   m.frustumCulled = false; m.renderOrder = 3;
   return m;
 }
 
-/** Poles with their arms, and the cars that drive the same way: flat pictures that face us, drawn in the shader. */
-function levhalar(u) {
-  const yer = [], boy = [], tur = [];
-  const ekle = (x, y, z, w, h, t) => { yer.push(x, y + ZEMIN, z); boy.push(w, h); tur.push(t); };
-  for (let i = 0; i < 9; i++) LAMBALAR.forEach(([x, y], j) => { const s = (i + j / 2) * ARALIK, h = y - ZEMIN + 0.1, d = j ? -0.9 : 2.1; ekle(x + d, h / 2, s, 0.16, h, 0); ekle(x + d / 2, h, s, Math.abs(d), 0.11, 0); if (j) ekle(x + 1.5 * d, h, s, Math.abs(d), 0.11, 0); });
-  ekle(3.6, 0.76, 27, 1.84, 1.52, 1); ekle(-3.45, 0.74, 41, 1.8, 1.48, 2); ekle(0.1, 0.82, 66, 1.86, 1.64, 3);
-  const g = new THREE.InstancedBufferGeometry(), d = new THREE.PlaneGeometry(1, 1);
-  g.index = d.index; g.setAttribute('position', d.attributes.position); g.instanceCount = tur.length;
-  g.setAttribute('yer', new THREE.InstancedBufferAttribute(new Float32Array(yer), 3)); g.setAttribute('boy', new THREE.InstancedBufferAttribute(new Float32Array(boy), 2)); g.setAttribute('tur', new THREE.InstancedBufferAttribute(new Float32Array(tur), 1));
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...GECIS, uniforms: u,
-    vertexShader: `attribute vec3 yer; attribute vec2 boy; attribute float tur; uniform float yol; varying vec2 q, b; varying float t, uzak, e;
+tur('yolLevha', `${BASLIK} in vec3 position, yer; in vec2 boy; in float tur; uniform mat4 projectionMatrix, viewMatrix; uniform float yol; out vec2 q, b; out float t, uzak, e;
       void main() {
         float z = tur < 0.5 ? mod(yer.z - yol, ${f(N)}) - 4.0 : yer.z + (2.0 + tur) * sin(yol * ${f(2 * Math.PI / TUR)} * (9.0 + 4.0 * tur) + tur);
         e = 0.0021 * max(z, 0.0); vec2 pay = boy * 0.5 + e + (tur < 0.5 ? 0.02 : 0.5); q = position.xy * 2.0 * pay; b = boy * 0.5; t = tur; uzak = z;
         gl_Position = z < 2.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(yer.xy + q, -z, 1.0);
-      }`,
-    fragmentShader: `${GOK} varying vec2 q, b; varying float t, uzak, e;
+      }`, `${BASLIK} ${AGX} ${GOK} in vec2 q, b; in float t, uzak, e; out vec4 cikti;
       float yuvar(vec2 p, vec2 b, float r) { vec2 k = abs(p) - b + r; return length(max(k, 0.0)) + min(max(k.x, k.y), 0.0) - r; }
       void main() {
         vec3 c; float a;
@@ -154,15 +140,24 @@ function levhalar(u) {
           float teker = kutu(x, b.x - 0.3, b.x - 0.06, g) * kutu(y, 0.0, 0.4, g), golge = 0.75 * smoothstep(b.x + 0.4, b.x - 0.25, x) * smoothstep(0.3, 0.0, abs(y - 0.03));
           a = max(max(govde, kabin), max(teker, golge));
           c = vec3(0.008) * govde + vec3(0.016, 0.017, 0.024) * govde * smoothstep(0.55, 0.98, y); // the lid takes some of the sky
-          c = mix(c, vec3(0.012, 0.014, 0.026),smoothstep(g, -g, yuvar(vec2(q.x, y - 1.17), vec2(b.x * 0.72, 0.17), 0.08)));
+          c = mix(c, vec3(0.012, 0.014, 0.026), smoothstep(g, -g, yuvar(vec2(q.x, y - 1.17), vec2(b.x * 0.72, 0.17), 0.08)));
           float lamba = kutu(x, b.x - 0.46, b.x - 0.07, g) * kutu(y, 0.74, 0.88, g), serit = kutu(x, -1.0, b.x - 0.4, g) * kutu(y, 0.80, 0.83, g);
           c += vec3(1.0, 0.045, 0.02) * (lamba * 1.9 + serit * (t > 1.5 && t < 2.5 ? 0.0 : 0.9)) + vec3(0.5, 0.5, 0.46) * 0.28 * kutu(x, -1.0, 0.26, g) * kutu(y, 0.5, 0.61, g);
           float yayilan = exp(-7.0 * length(vec2(x - b.x + 0.27, (y - 0.81) * 1.4))); c += vec3(1.0, 0.05, 0.02) * 0.4 * yayilan; a = max(a, yayilan * 0.5);
         }
-        gl_FragColor = vec4(mix(PUS, c, exp(-uzak / 260.0)) * guc, a);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }` }));
+        cikti = vec4(srgb(agx(mix(PUS, c, exp(-uzak / 260.0)) * guc)), a);
+      }`, () => ({}));
+export const turler = ['yol', 'yolIsik', 'yolLevha'];
+/** Poles with their arms, and the cars that drive the same way: flat pictures that face us, drawn in the shader. */
+function levhalar(u) {
+  const yer = [], boy = [], tur = [];
+  const ekle = (x, y, z, w, h, t) => { yer.push(x, y + ZEMIN, z); boy.push(w, h); tur.push(t); };
+  for (let i = 0; i < 9; i++) LAMBALAR.forEach(([x, y], j) => { const s = (i + j / 2) * ARALIK, h = y - ZEMIN + 0.1, d = j ? -0.9 : 2.1; ekle(x + d, h / 2, s, 0.16, h, 0); ekle(x + d / 2, h, s, Math.abs(d), 0.11, 0); if (j) ekle(x + 1.5 * d, h, s, Math.abs(d), 0.11, 0); });
+  ekle(3.6, 0.76, 27, 1.84, 1.52, 1); ekle(-3.45, 0.74, 41, 1.8, 1.48, 2); ekle(0.1, 0.82, 66, 1.86, 1.64, 3);
+  const g = new THREE.InstancedBufferGeometry(), d = new THREE.PlaneGeometry(1, 1);
+  g.index = d.index; g.setAttribute('position', d.attributes.position); g.instanceCount = tur.length;
+  g.setAttribute('yer', new THREE.InstancedBufferAttribute(new Float32Array(yer), 3)); g.setAttribute('boy', new THREE.InstancedBufferAttribute(new Float32Array(boy), 2)); g.setAttribute('tur', new THREE.InstancedBufferAttribute(new Float32Array(tur), 1));
+  const m = new THREE.Mesh(g, yuzey('yolLevha', u, GECIS));
   m.frustumCulled = false; m.renderOrder = 2;
   return m;
 }
@@ -170,9 +165,7 @@ function levhalar(u) {
 /** `yol`: metres driven, `guc`: how far the picture has come up. Set both with `sur` and `u.guc`. */
 export function yolKur() {
   const u = { yol: { value: 0 }, guc: { value: 0 } }, nesne = new THREE.Group();
-  const arka = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: u, depthWrite: false,
-    vertexShader: 'varying vec3 yon; void main() { vec4 p = inverse(projectionMatrix) * vec4(position.xy, 1.0, 1.0); yon = (inverse(viewMatrix) * vec4(p.xyz / p.w, 0.0)).xyz; gl_Position = vec4(position.xy, 1.0, 1.0); }',
-    fragmentShader: SAHNE }));
+  const arka = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), yuzey('yol', u, { depthWrite: false }));
   arka.frustumCulled = false; arka.renderOrder = 1; // at the far end of the depth and after the cabin: what the car hides is not worked out
   nesne.add(arka, levhalar(u), isiklar(u));
   return { nesne, u,

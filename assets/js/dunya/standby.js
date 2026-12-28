@@ -1,13 +1,58 @@
 // StandBy+ "Gece": bedside table, lamp on, phone on the magnetic stand lighting the wood in front of it.
 import * as THREE from 'three';
-import { agir, darKayma, isikHaritasi,KAHRAMAN, katman, model, perspektif, resim, soluk, studyo, telefon } from '../cekirdek.js';
+import { darKayma, isikHaritasi, KAHRAMAN, katman, KUCUK, malzeme, model, perspektif, resim, telefon } from '../cekirdek.js';
 import { dil } from '../dil.js';
 import { ara } from '../gecis.js';
+import { studyo } from '../studyo.js';
+import { AGX, AY, BASLIK, SRGB, tur, yuzey } from '../yuzey.js';
 import { kabinKur } from './kabin.js';
-import { yolKur } from './yol.js';
+import { turler as yolTurleri, yolKur } from './yol.js';
 
 const LAMBA = 2.3574 * Math.PI, EKRAN = 0.6631 * Math.PI, GUN = 2.2559 * Math.PI;
 
+// lit opal glass: brightest where the bulb is, softer towards the outline and the top
+tur('abajur', `${BASLIK} in vec3 position, normal; uniform mat4 modelMatrix, modelViewMatrix, projectionMatrix; uniform mat3 normalMatrix; out vec3 n, g; out float y;
+  void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); n = normalMatrix * normal; g = -p.xyz; y = (modelMatrix * vec4(position, 1.0)).y; gl_Position = projectionMatrix * p; }`,
+`${BASLIK} ${AGX} ${AY} uniform vec3 guc, ay, gun; in vec3 n, g; in float y; out vec4 cikti;
+  void main() {
+    float f = max(dot(normalize(n), normalize(g)), 0.0), k = mix(0.42, 1.0, pow(f, 0.8)) * mix(1.0, 0.5, smoothstep(0.185, 0.275, y));
+    cikti = vec4(srgb(agx(mix(vec3(0.8, 0.22, 0.03), vec3(1.7, 0.78, 0.22), k) * k * guc + ay * 0.07 * pow(max(dot(normalize(n), AY), 0.0), 1.5)
+      + gun * vec3(0.27, 0.25, 0.21) * (0.18 + 0.6 * pow(max(dot(normalize(n), AY) * 0.8 + 0.2, 0.0), 1.3)))), 1.0); // unlit opal glass by day: white, soft
+  }`, () => ({}));
+
+// The screen: an old and a new pair of pictures, each by day and by night. `uPay`: share of day and night; `uDogum`: how far the
+// sun has risen on the old and the new one; `uCam`: the turn to the glass theme, `uCamliMi`: which of the two has it.
+// `YUVALAR`: the five pictures that can be on the screen at once, each in Turkish (`…T`) and English (`…E`), mixed by `uDil`.
+const YUVALAR = ['uGun0', 'uGece0', 'uGun1', 'uGece1', 'uCamli'];
+tur('ekran', `${BASLIK} in vec3 position; in vec2 uv; uniform mat4 modelViewMatrix, projectionMatrix; out vec2 u; void main() { u = uv; vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; }`,
+`${BASLIK} ${SRGB} in vec2 u; out vec4 cikti; uniform sampler2D ${YUVALAR.flatMap((u) => [u + 'T', u + 'E']).join(', ')}; uniform float uGuc, uSil, uCam, uDil[5]; uniform vec2 uPay, uDogum, uCamliMi;
+  vec3 isiga(vec3 c) { return mix(pow(c * 0.9478672986 + 0.0521327014, vec3(2.4)), c * 0.0773993808, vec3(lessThanEqual(c, vec3(0.04045)))); } // from the colour of a screen back to light
+  // one picture on its way from Turkish to English or back, along a soft edge: the old words go before the new come
+  vec3 dilde(sampler2D tr, sampler2D en, float p) {
+    float k = p >= 1.0 ? 1.0 : clamp((p * 1.3 - u.x) / 0.3, 0.0, 1.0); vec3 c = vec3(0.0);
+    if (p < 1.0) c += texture(tr, u).rgb * smoothstep(0.5, 0.0, k);
+    if (p > 0.0) c += texture(en, u).rgb * smoothstep(0.5, 1.0, k);
+    return c;
+  }
+  // the sunrise of the app (Wake.kt), in display colours as the app draws it: a round light that climbs from below the screen
+  vec3 gunDogumu(vec3 c, float l) {
+    vec2 p = vec2((u.x - 0.5) * ${(3164 / 1458).toFixed(5)}, 1.0 - u.y - (1.25 - 0.45 * l)); float d = length(p) / (${(3164 / 1458).toFixed(5)} * (0.55 + 0.75 * l));
+    vec4 a = vec4(1.0, 0.867, 0.627, 0.85), b = vec4(1.0, 0.561, 0.227, 0.7), e = vec4(0.659, 0.165, 0.078, 0.45), f = vec4(e.rgb, 0.0);
+    vec4 k = d < 0.35 ? mix(a, b, d / 0.35) : d < 0.7 ? mix(b, e, (d - 0.35) / 0.35) : mix(e, f, min(1.0, (d - 0.7) / 0.3));
+    vec3 s = srgb(c); return isiga(s + k.rgb * k.a * l * (1.0 - max(s.r, max(s.g, s.b)))); // the light lies behind the digits, which are white on black: their brightness is their cover
+  }
+  vec3 birEkran(vec3 g, vec3 gece, float camli, float dogum) {
+    if (dogum > 0.0) g = gunDogumu(g, dogum);
+    if (camli > 0.0) g = mix(g, dilde(uCamliT, uCamliE, uDil[4]), camli * smoothstep(0.0, 1.0, clamp((uCam * 1.5 - u.x) / 0.5, 0.0, 1.0)));
+    return g * uPay.x + gece * uPay.y;
+  }
+  void main() {
+    float kenar = clamp((uSil * 1.3 - u.x) / 0.3, 0.0, 1.0); // the old one goes dark before the new one comes, so they never lie on each other
+    vec3 yeni = birEkran(dilde(uGun1T, uGun1E, uDil[2]), dilde(uGece1T, uGece1E, uDil[3]), uCamliMi.y, uDogum.y);
+    cikti = vec4(srgb(uGuc * (uSil >= 1.0 ? yeni : birEkran(dilde(uGun0T, uGun0E, uDil[0]), dilde(uGece0T, uGece0E, uDil[1]), uCamliMi.x, uDogum.x) * smoothstep(0.5, 0.0, kenar) + yeni * smoothstep(0.5, 1.0, kenar))), 1.0);
+  }`, () => ({ ...Object.fromEntries(YUVALAR.flatMap((u) => [[u + 'T', null], [u + 'E', null]])), uDil: new Float32Array(5), uGuc: 1, uSil: 1, uPay: new THREE.Vector2(1, 0), uDogum: new THREE.Vector2(), uCamliMi: new THREE.Vector2(), uCam: 0 }));
+
+export const turler = ['oda', 'metal', 'ekran', 'abajur', 'kabin', 'duz', ...yolTurleri];
 export const poz = 1.15;
 export const bicim = { kutu: [0.1585, 0.075, 0.008], bakis: [0.24, -0.25, 0.94] };
 export const fon = ['#000'], yon = [0.8, 0.6], karanlik = true;
@@ -32,114 +77,44 @@ const SAHNE = [ACILIS,
   { ...GECELEYIN, sx: -0.47, dar: -0.36 }];
 const MASA = 2, YOLDA = 3, GECEDE = 4, SAATLER = ['dogum-0640', 'dogum-0645', 'dogum-0650', 'dogum-0655', 'dogum-0700'];
 // The screen pictures exist in Turkish (0) and in English (1); only those of the chosen language are loaded.
-const resimYolu = (ad, d) => `/assets/img/standby/${d ? 'en/' : ''}${ad}.webp`, SURE = 1.05; // seconds, as the light of the text (dil.js)
+// the pictures are 3164 pixels wide; on a small display none of them is ever seen in more than half of that
+const resimYolu = (ad, d) => `/assets/img/standby/${KUCUK ? 'k/' : ''}${d ? 'en/' : ''}${ad}.webp`, SURE = 1.05; // seconds, as the light of the text (dil.js)
 const kar = (a, b, k) => a + (b - a) * k, kar3 = (a, b, k) => a.map((x, i) => kar(x, b[i], k));
 const sade = matchMedia('(prefers-reduced-motion: reduce)');
 const MEHTAP = new THREE.Color('#a3b6de').multiplyScalar(0.3);
-const AY = 'const vec3 AY = vec3(0.72, 0.4, 0.57);'; // where the moonlight comes from, seen from the camera: the window on the right
 const BATIS = new THREE.Color('#ff7a34'), kis = (x) => Math.min(1, Math.max(0, x)), yumusa = (x) => { const k = kis(x); return k * k * (3 - 2 * k); };
 
+let cevreler = null;
 export async function kur(r, main) {
   const adlar = [...new Set([...SAHNE.flatMap((s) => [s.ekran, s.gece]), ...SAATLER, 'cam-1300'])];
   const ilk = +(dil === 'en');
-  const [kabin, oda, lamba, ekran, gunluk, ...ekranlar] = await Promise.all([kabinKur(r), model('oda.glb'), ...['lamba', 'ekran', 'gun'].map((ad) => isikHaritasi(`oda-${ad}.webp`)), ...adlar.map((ad) => resim(resimYolu(ad, ilk)))]);
-  // of each picture: the texture of each language that is at hand, and `p`, the share of English on the screen
-  const resimler = Object.fromEntries(adlar.map((ad, i) => [ad, { [ilk]: ekranlar[i], p: ilk }]));
-  const sahne = new THREE.Scene(); // the black behind it is the page
-  await agir(); const cevre = studyo(r, [
+  const dosyalar = Promise.all([kabinKur(r), model('oda'), ...['lamba', 'ekran', 'gun'].map((ad) => isikHaritasi(`oda-${ad}`)), ...adlar.map((ad) => resim(resimYolu(ad, ilk)))]);
+  cevreler ??= [studyo([
     [5, 4, -1.5, 1, -4, '#b98249', 0.8],
     [1.6, 4, -4.5, 1.5, 3, '#ffb870', 1.1],
     [0.5, 4, 2.6, 2.2, 4, '#9db2e0', 1.3],
     [9, 3, 0, -4, 2, '#5a2e16', 0.55],
-  ], '#0b0705');
-  await agir(); await soluk(); const geceCevre = studyo(r, [ // the window on the right and the red screen
+  ], '#0b0705'), studyo([ // the window on the right and the red screen
     [1.4, 5, 5, 1.5, 2, '#a3b6de', 0.5],
     [6, 2, 1, 5, -2, '#a3b6de', 0.05],
     [3, 1.2, 1.5, -1, 4, '#ff2a14', 0.25],
-  ], '#010102');
-  await agir(); await soluk(); const gunCevre = studyo(r, [ // the window on the right by day, and the bright room
+  ], '#010102'), studyo([ // the window on the right by day, and the bright room
     [1.6, 3.2, 4.4, 1.6, 2, '#fff3e0', 2.4],
     [9, 5, -1, 1, 6, '#cfc5b6', 0.4],
     [9, 4, 0, -4, 2, '#6b4a33', 0.5],
-  ], '#2a2622');
-  // the light maps are added; the smooth sampling hides 8-bit steps in the dark
-  const isik = { lamba: { value: new THREE.Color() }, ekran: { value: new THREE.Color() }, ekranHarita: { value: ekran }, gun: { value: new THREE.Color() }, gunHarita: { value: gunluk }, ay: { value: new THREE.Color() } };
+  ], '#2a2622')];
+  const [cevre, geceCevre, gunCevre] = cevreler, [kabin, { dugum, mal }, lamba, ekran, gunluk, ...ekranlar] = await dosyalar;
+  // of each picture: the texture of each language that is at hand, and `p`, the share of English on the screen
+  const resimler = Object.fromEntries(adlar.map((ad, i) => [ad, { [ilk]: ekranlar[i], p: ilk }]));
+  const sahne = new THREE.Scene(), oda = new THREE.Group(); // the black behind it is the page
+  const isik = { lamba: { value: new THREE.Color() }, ekran: { value: new THREE.Color() }, gun: { value: new THREE.Color() }, ay: { value: new THREE.Color() } };
   const ornek = { value: 12 }; // how often each map is read for one pixel; fewer times while the picture moves on a phone
-  const ampul = new THREE.Color(1, 1, 1), yansiyan = [], abajur = new THREE.Box3();
-  oda.updateMatrixWorld(true); // the box below is measured in the world
-  oda.traverse((o) => {
-    if (!o.isMesh) return;
-    if (o.name === 'abajur' || o.parent.name === 'abajur') {
-      abajur.expandByObject(o);
-      // lit opal glass: brightest where the bulb is, softer towards the outline and the top
-      o.material = new THREE.ShaderMaterial({ uniforms: { guc: { value: ampul }, ay: isik.ay, gun: isik.gun },
-        vertexShader: 'varying vec3 n, g; varying float y; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); n = normalMatrix * normal; g = -p.xyz; y = (modelMatrix * vec4(position, 1.0)).y; gl_Position = projectionMatrix * p; }',
-        fragmentShader: `uniform vec3 guc, ay, gun; varying vec3 n, g; varying float y; ${AY} void main() {
-          float f = max(dot(normalize(n), normalize(g)), 0.0), k = mix(0.42, 1.0, pow(f, 0.8)) * mix(1.0, 0.5, smoothstep(0.185, 0.275, y));
-          gl_FragColor = vec4(mix(vec3(0.8, 0.22, 0.03), vec3(1.7, 0.78, 0.22), k) * k * guc + ay * 0.07 * pow(max(dot(normalize(n), AY), 0.0), 1.5)
-            + gun * vec3(0.27, 0.25, 0.21) * (0.18 + 0.6 * pow(max(dot(normalize(n), AY) * 0.8 + 0.2, 0.0), 1.3)), 1.0); // unlit opal glass by day: white, soft
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-        }` });
-      return;
-    }
-    const m = o.material = o.material.clone();
-    m.lightMap = lamba; m.lightMapIntensity = 0; m.dithering = true;
-    if (m.metalness > 0.5) { m.envMap = cevre; m.envMapIntensity = 1; yansiyan.push(m); }
-    m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { uLamba: isik.lamba, uEkran: isik.ekran, uEkranHarita: isik.ekranHarita, uGun: isik.gun, uGunHarita: isik.gunHarita, uAy: isik.ay, uOrnek: ornek });
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        uniform vec3 uLamba, uEkran, uGun, uAy; uniform sampler2D uEkranHarita, uGunHarita; uniform int uOrnek; ${AY}
-        vec3 yumusak(sampler2D h, vec2 uv) {
-          vec2 t = 1.0 / vec2(textureSize(h, 0)); vec3 c = vec3(0.0); float a = rand(gl_FragCoord.xy) * 6.2832;
-          for (int i = 0; i < uOrnek; i++) { float q = sqrt((float(i) + 0.5) / float(uOrnek)) * 2.2, b = a + float(i) * 2.39996; c += texture2D(h, uv + vec2(cos(b), sin(b)) * q * t).rgb; }
-          return c / float(uOrnek);
-        }`).replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
-        vec3 lambali = yumusak(lightMap, vLightMapUv);
-        irradiance += lambali * uLamba + yumusak(uEkranHarita, vLightMapUv) * uEkran;
-        if (uGun.r > 0.0) irradiance += yumusak(uGunHarita, vLightMapUv) * uGun; // not read at all while it is dark
-        // the moon has no map of its own: the root of the lamp map keeps the corners dark, and it fades away from the window
-        irradiance += uAy * sqrt(lambali.g) * (0.25 + max(dot(normal, AY), 0.0)) * smoothstep(-0.7, 0.6, -vViewPosition.x);`);
-    };
-  });
-  sahne.add(oda); await agir(); await soluk();
-  const tel = telefon(resimler['panel-2130'][ilk], cevre), { govde, cam, ekran: { material: goster } } = tel.userData;
-  yansiyan.push(govde.material, cam.material);
-  for (const ad of adlar) goster[`${ad}-${ilk}`] = resimler[ad][ilk]; // kept on the material, so that they are uploaded and disposed of like the first picture
-  // The screen: an old and a new pair of pictures, each by day and by night. `pay`: share of day and night; `dogum`: how far the
-  // sun has risen on the old and the new one; `cam`: the turn to the glass theme, `camli`: which of the two has it.
-  // `YUVALAR`: the five pictures that can be on the screen at once, each in Turkish (`…T`) and English (`…E`), mixed by `uDil`.
-  const YUVALAR = ['uGun0', 'uGece0', 'uGun1', 'uGece1', 'uCamli'];
-  const yuzey = { ...Object.fromEntries(YUVALAR.flatMap((u) => [[u + 'T', { value: null }], [u + 'E', { value: null }]])), uDil: { value: new Float32Array(5) },
-    uSil: { value: 1 }, uPay: { value: new THREE.Vector2(1, 0) }, uDogum: { value: new THREE.Vector2() }, uCamliMi: { value: new THREE.Vector2() }, uCam: { value: 0 } };
-  goster.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, yuzey);
-    s.fragmentShader = s.fragmentShader.replace('#include <map_pars_fragment>', `#include <map_pars_fragment>
-      uniform sampler2D ${YUVALAR.flatMap((u) => [u + 'T', u + 'E']).join(', ')}; uniform float uSil, uCam, uDil[5]; uniform vec2 uPay, uDogum, uCamliMi;
-      // one picture on its way from Turkish to English or back, along a soft edge: the old words go before the new come
-      vec3 dilde(sampler2D tr, sampler2D en, float p) {
-        if (p <= 0.0) return texture2D(tr, vMapUv).rgb;
-        if (p >= 1.0) return texture2D(en, vMapUv).rgb;
-        float k = clamp((p * 1.3 - vMapUv.x) / 0.3, 0.0, 1.0);
-        return texture2D(tr, vMapUv).rgb * smoothstep(0.5, 0.0, k) + texture2D(en, vMapUv).rgb * smoothstep(0.5, 1.0, k);
-      }
-      // the sunrise of the app (Wake.kt), in display colours as the app draws it: a round light that climbs from below the screen
-      vec3 gunDogumu(vec3 c, float l) {
-        vec2 p = vec2((vMapUv.x - 0.5) * ${(3164 / 1458).toFixed(5)}, 1.0 - vMapUv.y - (1.25 - 0.45 * l)); float d = length(p) / (${(3164 / 1458).toFixed(5)} * (0.55 + 0.75 * l));
-        vec4 a = vec4(1.0, 0.867, 0.627, 0.85), b = vec4(1.0, 0.561, 0.227, 0.7), e = vec4(0.659, 0.165, 0.078, 0.45), f = vec4(e.rgb, 0.0);
-        vec4 k = d < 0.35 ? mix(a, b, d / 0.35) : d < 0.7 ? mix(b, e, (d - 0.35) / 0.35) : mix(e, f, min(1.0, (d - 0.7) / 0.3));
-        vec3 s = sRGBTransferOETF(vec4(c, 1.0)).rgb; // the light lies behind the digits, which are white on black: their brightness is their cover
-        return sRGBTransferEOTF(vec4(s + k.rgb * k.a * l * (1.0 - max(s.r, max(s.g, s.b))), 1.0)).rgb;
-      }
-      vec3 birEkran(vec3 g, vec3 gece, float camli, float dogum) {
-        if (dogum > 0.0) g = gunDogumu(g, dogum);
-        if (camli > 0.0) g = mix(g, dilde(uCamliT, uCamliE, uDil[4]), camli * smoothstep(0.0, 1.0, clamp((uCam * 1.5 - vMapUv.x) / 0.5, 0.0, 1.0)));
-        return g * uPay.x + gece * uPay.y;
-      }`)
-      .replace('#include <map_fragment>', `float kenar = clamp((uSil * 1.3 - vMapUv.x) / 0.3, 0.0, 1.0); // the old one goes dark before the new one comes, so they never lie on each other
-        vec3 yeni = birEkran(dilde(uGun1T, uGun1E, uDil[2]), dilde(uGece1T, uGece1E, uDil[3]), uCamliMi.y, uDogum.y);
-        diffuseColor.rgb *= uSil >= 1.0 ? yeni : birEkran(dilde(uGun0T, uGun0E, uDil[0]), dilde(uGece0T, uGece0E, uDil[1]), uCamliMi.x, uDogum.x) * smoothstep(0.5, 0.0, kenar) + yeni * smoothstep(0.5, 1.0, kenar);`);
-  };
+  const ampul = new THREE.Color(1, 1, 1), abajur = dugum.abajur.geometry.boundingBox.clone().applyMatrix4(dugum.abajur.matrixWorld);
+  const yansi = { uCevre: { value: cevre }, uCevreGuc: { value: 1 } }; // what all metals in the room mirror, and the phone
+  dugum.abajur.material = yuzey('abajur', { guc: ampul, ay: isik.ay, gun: isik.gun });
+  dugum.oda.material = mal.map((m) => yuzey('oda', { ...malzeme(m), ...(m.pm[1] > 0.5 && yansi), uLamba: isik.lamba, uEkran: isik.ekran, uGun: isik.gun, uAy: isik.ay, uOrnek: ornek, tIsik: lamba, uEkranHarita: ekran, uGunHarita: gunluk }, { side: THREE.DoubleSide }));
+  oda.add(dugum.abajur, dugum.oda); sahne.add(oda);
+  const goster = yuzey('ekran'), goru = goster.uniforms, tel = telefon(goster, yansi);
   sahne.add(katman(tel, KAHRAMAN));
   const kamera = new THREE.PerspectiveCamera(30, 1, 0.01, 700);
   const yol = yolKur(); sahne.add(yol.nesne, kabin.nesne);
@@ -197,12 +172,12 @@ export async function kur(r, main) {
     isik.gun.value.copy(yer.gun).multiplyScalar(GUN * yer.oda);
     // four studios for the metal; where two of them are equally strong they are dark, so nobody sees them change places
     const [ilk, iki] = [[cevre, l * film], [gunCevre, yer.gun.r * yer.oda], [geceCevre, kirmizi * yer.oda], [kabin.cevre, 0.8 * yer.kabin]].sort((x, y) => y[1] - x[1]);
-    for (const m of yansiyan) { m.envMap = ilk[0]; m.envMapIntensity = ilk[1] - iki[1]; }
+    yansi.uCevre.value = ilk[0]; yansi.uCevreGuc.value = ilk[1] - iki[1];
     const { eski, yeni, dogum } = yer, resmi = (s, d) => (d > 0 || s === SAHNE[1] ? SAATLER[Math.floor(d * 4 + 1e-6)] : s.ekran);
     ekranda = [resmi(eski, dogum[0]), eski.gece, resmi(yeni, dogum[1]), yeni.gece, 'cam-1300'];
-    ekranda.forEach((ad, i) => { const x = resimler[ad]; yuzey[YUVALAR[i] + 'T'].value = x[0] ?? x[1]; yuzey[YUVALAR[i] + 'E'].value = x[1] ?? x[0]; yuzey.uDil.value[i] = x.p; });
-    yuzey.uSil.value = yer.sil; yuzey.uDogum.value.set(...dogum); yuzey.uCamliMi.value.set(eski === SAHNE[MASA] ? 1 : 0, yeni === SAHNE[MASA] ? 1 : 0); yuzey.uCam.value = saydam;
-    yuzey.uPay.value.set(gun * yer.uyanik, kirmizi * yer.uyanik); goster.color.setScalar(guc);
+    ekranda.forEach((ad, i) => { const x = resimler[ad]; goru[YUVALAR[i] + 'T'].value = x[0] ?? x[1]; goru[YUVALAR[i] + 'E'].value = x[1] ?? x[0]; goru.uDil.value[i] = x.p; });
+    goru.uSil.value = yer.sil; goru.uDogum.value.set(...dogum); goru.uCamliMi.value.set(eski === SAHNE[MASA] ? 1 : 0, yeni === SAHNE[MASA] ? 1 : 0); goru.uCam.value = saydam;
+    goru.uPay.value.set(gun * yer.uyanik, kirmizi * yer.uyanik); goru.uGuc.value = guc;
     const isi = (s, d, n) => s.isi[n] * (s === SAHNE[1] ? d : 1);
     for (const n of ['r', 'g', 'b']) isik.ekran.value[n] = (kar(isi(eski, dogum[0], n), isi(yeni, dogum[1], n), yer.sil) * gun + GECE[n] * kirmizi) * yer.uyanik * guc * yer.oda;
     oda.visible = yer.oda > 0.002; yol.nesne.visible = yer.yol > 0.002; yol.u.guc.value = yer.yol; kabin.ayarla(yer.kabin, yer.uyanik * guc);
@@ -213,7 +188,7 @@ export async function kur(r, main) {
   let hedef = ilk, istek = 0, akan = 0, ekranda = ['panel-2130'];
   const birak = (ad) => {
     const x = resimler[ad], eski = 1 - hedef; x.p = hedef; if (!x[eski]) return;
-    x[eski].dispose(); delete x[eski]; delete goster[`${ad}-${eski}`]; if (ad === 'panel-2130') goster.map = x[hedef];
+    x[eski].dispose(); delete x[eski];
   };
   const akit = () => {
     if (akan) return; let once = performance.now();
@@ -232,7 +207,7 @@ export async function kur(r, main) {
     hedef = son; const no = ++istek, anda = hemen || sade.matches, ilkler = [...new Set(ekranda)];
     for (const grup of [ilkler, ...adlar.filter((ad) => !ilkler.includes(ad)).map((ad) => [ad])]) {
       const gelen = await Promise.all(grup.map(async (ad) => (resimler[ad][son] ? null : [ad, await resim(resimYolu(ad, son))])));
-      for (const [ad, t] of gelen.filter(Boolean)) if (no === istek) resimler[ad][son] = goster[`${ad}-${son}`] = t; else t.dispose();
+      for (const [ad, t] of gelen.filter(Boolean)) if (no === istek) resimler[ad][son] = t; else t.dispose();
       if (no !== istek) return;
       if (anda) { grup.forEach(birak); ciz(); } else akit();
     }
@@ -284,7 +259,7 @@ export async function kur(r, main) {
   };
   main.addEventListener('click', (e) => { if (e.target.closest('.lamba') || uzerinde(e)) cevirLamba(); });
   main.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') main.style.cursor = uzerinde(e) ? 'pointer' : ''; });
-  const d = { sahne, kamera, kadraj, kahraman: { nesne: tel, kutu: new THREE.Vector3(...bicim.kutu) }, yaklas, film, yak, hafif: (k) => { ornek.value = k ? 4 : 12; }, dil: cevirResim, uclar: [0, GECEDE], atik: [cevre, geceCevre, gunCevre, ekran, gunluk, ...kabin.atik] };
+  const d = { sahne, kamera, kadraj, kahraman: { nesne: tel, kutu: new THREE.Vector3(...bicim.kutu) }, yaklas, film, yak, hafif: (k) => { ornek.value = k ? 4 : 12; }, dil: cevirResim, uclar: [0, GECEDE], get atik() { return Object.values(resimler).flatMap((x) => [x[0], x[1]].filter(Boolean)); } };
   if (new URLSearchParams(location.search).get('lamba') === '0') { secim[0] = hal.lamba = hal.ekran = 0; isle(0); } // ?lamba=0 opens the page in the dark, for checking
   return d;
 }

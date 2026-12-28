@@ -18,9 +18,40 @@
   <link rel="stylesheet" href="/assets/css/ortak.css">
   <link rel="stylesheet" href="/assets/css/stok.css">
   <link rel="stylesheet" href="/assets/css/yalin.css" media="(scripting: none)">
-  <script type="importmap">{"imports":{"three":"/vendor/three/three.module.js","three/addons/":"/vendor/three/addons/"}}</script>
+  <script type="importmap">{"imports":{"three":"/vendor/three/three.js","three/addons/":"/vendor/three/addons/"}}</script>
   <script type="module" src="/assets/js/dil.js" blocking="render"></script>
   <script type="module" src="/assets/js/gezinme.js"></script>
+  <!-- the opening loads the whole site: its files are asked for at once, or each would only be found in the one before it -->
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="/vendor/fonts/inter-latin-opsz-normal.woff2">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="/vendor/fonts/inter-latin-ext-opsz-normal.woff2">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="/vendor/fonts/jetbrains-mono-latin-wght-normal.woff2">
+  <link rel="modulepreload" href="/vendor/three/three.js">
+  <link rel="modulepreload" href="/vendor/three/addons/libs/meshopt_decoder.module.js">
+  <link rel="modulepreload" href="/assets/js/cekirdek.js">
+  <link rel="modulepreload" href="/assets/js/yuzey.js">
+  <link rel="modulepreload" href="/assets/js/studyo.js">
+  <link rel="modulepreload" href="/assets/js/gecis.js">
+  <link rel="modulepreload" href="/assets/js/film.js">
+  <link rel="modulepreload" href="/assets/js/harita.js">
+  <link rel="modulepreload" href="/assets/js/dunya/ana.js">
+  <link rel="modulepreload" href="/assets/js/dunya/standby.js">
+  <link rel="modulepreload" href="/assets/js/dunya/kabin.js">
+  <link rel="modulepreload" href="/assets/js/dunya/yol.js">
+  <link rel="modulepreload" href="/assets/js/dunya/stok.js">
+  <link rel="modulepreload" href="/assets/js/dunya/fastcnc.js">
+  <link rel="modulepreload" href="/assets/js/dunya/kesim.js">
+  <link rel="modulepreload" href="/assets/js/dunya/robomimar.js">
+  <link rel="preload" as="fetch" href="/">
+  <link rel="preload" as="fetch" href="/standby/">
+  <link rel="preload" as="fetch" href="/stok/">
+  <link rel="preload" as="fetch" href="/fastcnc/">
+  <link rel="preload" as="fetch" href="/robomimar/">
+  <link rel="preload" as="fetch" href="/assets/data/takimyolu.json">
+  <link rel="preload" as="fetch" href="/assets/3d/depo.bin">
+  <link rel="preload" as="fetch" fetchpriority="low" href="/assets/3d/parca.bin">
+  <link rel="preload" as="fetch" fetchpriority="low" href="/assets/3d/oda.bin">
+  <link rel="preload" as="fetch" fetchpriority="low" href="/assets/3d/kabin.bin">
+  <link rel="preload" as="fetch" fetchpriority="low" href="/assets/3d/ev.bin">
 </head>
 <body>
   <canvas id="tuval" aria-hidden="true"></canvas>

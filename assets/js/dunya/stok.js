@@ -1,12 +1,13 @@
 // Stok+ "Depo": isometric racks in the app's layout; the phone reads a real label and shows it live.
 import * as THREE from 'three';
-import { agir, darKayma, dokulariYukle, golgele, isikHaritasi, KAHRAMAN, katman, model, nefes, soluk as ara1, studyo, telefon, USTLUK } from '../cekirdek.js';
+import { darKayma, isikHaritasi, KAHRAMAN, katman, malzeme, model, renk, telefon, USTLUK } from '../cekirdek.js';
 import { dil } from '../dil.js';
 import { ara } from '../gecis.js';
+import { studyo } from '../studyo.js';
+import { BASLIK, SOLUK, tur, yuzey } from '../yuzey.js';
 
 const RAF = { A: [1.8, 2.8], B: [5.35, 1.7], C: [8.1, 2.1], D: [10.5, 2.8] }; // sign centres: x, y
-const HEDEF = new THREE.Vector3(2.5, 1.45, 0); // the label closest to this point is the one being read
-const KEHRIBAR = '#F59E0B';
+const KEHRIBAR = renk('#F59E0B');
 // what is printed on the labels, by cell of their picture (kaynak/blender/etiket.mjs)
 const ETIKET = [['FLT-20452', 'A · 2 · 6'], ['8690123400062', 'A · 4 · 7'], ['BRG-6204-2RS', 'A · 3 · 2'], ['8690123400048', 'A · 1 · 3'], ['FLT-20450', 'A · 2 · 5'], ['8690123400055', 'B · 3'], ['HRT-1180', 'B · 6'], ['KYS-6PK-1750', 'B · 1'],
   ['SPR-33-118', 'C · 5'], ['SGT-M8-40', 'C · 9'], ['CNT-25-7', 'C · 2'], ['FLT-20451', 'D · 1'], ['BLT-0450', 'D · 4'], ['YAG-5W30-4L', 'D · 2'], ['SGK-0021', 'Soğuk Oda'], ['SGK-0034', 'Soğuk Oda']];
@@ -16,113 +17,48 @@ function tabela(harf) {
   const c = document.createElement('canvas'); c.width = 420; c.height = 300;
   const x = c.getContext('2d'); x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '700 260px "Inter"'; x.fillText(harf, 210, 244);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.3), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.3), yuzey('duz', { tRenk: t, uResim: 1 }, { transparent: true }));
   m.position.set(RAF[harf][0], RAF[harf][1], -0.0035);
   return m;
 }
 
-/** Labels are separate quads inside one mesh: returns all of them with size and atlas cell, the one nearest to `hedef` first. */
-function etiketBul(depo, hedef) {
-  const hepsi = [];
-  depo.traverse((o) => {
-    if (!o.isMesh || !o.material.name.startsWith('etiket')) return;
-    const p = o.geometry.attributes.position, uv = o.geometry.attributes.uv, v = new THREE.Vector3();
-    for (let i = 0; i + 3 < p.count; i += 4) {
-      const k = new THREE.Box3(); let a = 0, b = 0;
-      for (let j = 0; j < 4; j++) { k.expandByPoint(v.fromBufferAttribute(p, i + j).applyMatrix4(o.matrixWorld)); a += uv.getX(i + j) / 4; b += uv.getY(i + j) / 4; }
-      const m = k.getCenter(new THREE.Vector3()), d = m.distanceTo(hedef);
-      hepsi.push({ d, m, w: k.max.x - k.min.x, h: k.max.y - k.min.y, no: Math.floor(b * 4) * 4 + Math.floor(a * 4) });
-    }
-  });
-  return hepsi.sort((x, y) => x.d - y.d);
-}
+// the floor only darkens the page colour, so the scene has no edge
+tur('zemin', `${BASLIK} in vec3 position; in vec2 uv1; uniform mat4 modelMatrix, modelViewMatrix, projectionMatrix; out vec2 u; out float dx; void main() { u = uv1; dx = (modelMatrix * vec4(position, 1.0)).x; vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; }`,
+  `${BASLIK} ${SOLUK} uniform sampler2D h; in vec2 u; in float dx; out vec4 cikti; void main() { float acik = max(texture(h, vec2(0.5, 0.93)).g, texture(h, vec2(0.5, 0.07)).g), g = clamp(1.0 - texture(h, u).g / acik - 0.05, 0.0, 1.0); vec2 k = smoothstep(0.0, 0.12, min(u, 1.0 - u)); cikti = vec4(vec3(0.13, 0.17, 0.17), g * 0.8 * k.x * k.y * (1.0 - solukluk(dx))); }`, () => ({ h: null }));
 
-/**
- * Takes the carton behind the label out of the merged racks: the piece of cardboard the label sits on, then every triangle
- * (tape, label) that lies inside its box. Returns a group whose origin is the centre of the carton; baked light is kept.
- */
-async function koliAyir(depo, et) {
-  const agler = []; depo.traverse((o) => { if (o.isMesh && o.material.name !== 'zemin') agler.push(o); });
-  const v = new THREE.Vector3(), yer = new Map(); // 130 ms on a phone in one piece
-  for (const o of agler) {
-    const p = o.geometry.attributes.position, d = new Float32Array(p.count * 3); yer.set(o, d);
-    for (let i = 0; i < p.count; i++) { if (i % 1536 === 0) await ara1(); v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).toArray(d, i * 3); }
-  }
-  const ic = et.m.clone(); ic.z -= 0.05;
-  let kutu = null;
-  for (const o of agler) {
-    if (!o.material.name.startsWith('koli')) continue;
-    // corners at the same place belong together: follow the parents to find separate cartons
-    const d = yer.get(o), ix = o.geometry.index.array, ana = new Map(), ad = (i) => `${Math.round(d[i * 3] * 5e3)},${Math.round(d[i * 3 + 1] * 5e3)},${Math.round(d[i * 3 + 2] * 5e3)}`;
-    const kok = (a) => { while (ana.get(a) !== a) a = ana.get(a); return a; };
-    for (let i = 0; i < d.length / 3; i++) ana.set(ad(i), ad(i));
-    for (let i = 0; i < ix.length; i += 3) { if (i % 1536 === 0) await ara1(); const a = kok(ad(ix[i])); ana.set(kok(ad(ix[i + 1])), a); ana.set(kok(ad(ix[i + 2])), a); }
-    const kutular = new Map();
-    for (let i = 0; i < d.length / 3; i++) { if (i % 1536 === 0) await ara1(); const k = kok(ad(i)); if (!kutular.has(k)) kutular.set(k, new THREE.Box3()); kutular.get(k).expandByPoint(v.fromArray(d, i * 3)); }
-    for (const b of kutular.values()) if (b.containsPoint(ic)) kutu = b;
-  }
-  const grup = new THREE.Group(), merkez = kutu.getCenter(new THREE.Vector3()), boy = kutu.getSize(new THREE.Vector3()), genis = kutu.clone().expandByScalar(0.012);
-  for (const o of agler) {
-    const d = yer.get(o), ix = o.geometry.index.array, al = [], kal = [];
-    await ara1(); for (let i = 0; i < ix.length; i += 3) ([0, 1, 2].every((j) => genis.containsPoint(v.fromArray(d, ix[i + j] * 3))) ? al : kal).push(ix[i], ix[i + 1], ix[i + 2]);
-    if (!al.length) continue;
-    const g = new THREE.BufferGeometry();
-    for (const [ad, a] of Object.entries(o.geometry.attributes)) {
-      const n = a.itemSize, w = new Float32Array(al.length * n);
-      al.forEach((i, j) => { if (ad === 'position') v.fromArray(d, i * 3).sub(merkez).toArray(w, j * 3); else for (let c = 0; c < n; c++) w[j * n + c] = a.getComponent(i, c); });
-      g.setAttribute(ad, new THREE.BufferAttribute(w, n));
-    }
-    grup.add(new THREE.Mesh(g, o.material.clone()));
-    o.geometry.setIndex(kal);
-  }
-  grup.position.copy(merkez);
-  return { grup, boy };
-}
-
-export const ton = THREE.NeutralToneMapping;
+export const turler = ['raf', 'zemin', 'metal', 'duz'];
 export const bicim = { kutu: [0.386, 0.279, 0.468], bakis: [-0.62, 0.62, 1] }; // the scanned carton, measured
 export const fon = ['#eef0ec'], yon = [1, 0];
 
+let cevre = null;
 export async function kur(r, main) {
-  await document.fonts.load('700 260px "Inter"');
-  const [depo, isik, zemin] = await Promise.all([model('depo.glb'), isikHaritasi('depo-isik.webp'), isikHaritasi('depo-zemin.webp')]);
-  const sahne = new THREE.Scene(); depo.updateMatrixWorld(true); await agir();
-  const isikGucu = 1.4531 * Math.PI * 1.12, cevre = studyo(r, [[8, 8, 0, 6, 2, '#ffffff', 2], [3, 6, -6, 1, 3, '#ffffff', 2.5]], '#b9bab6');
+  const dosyalar = Promise.all([model('depo'), isikHaritasi('depo-isik'), isikHaritasi('depo-zemin'), document.fonts.load('700 260px "Inter"')]);
+  cevre ??= studyo([[8, 8, 0, 6, 2, '#ffffff', 2], [3, 6, -6, 1, 3, '#ffffff', 2.5]], '#b9bab6');
+  const [{ mal, dugum: { depo, koli, zemin }, ...olcu }, isik, zeminIsigi] = await dosyalar, sahne = new THREE.Scene();
   // Where text stands the warehouse fades into the page: all of it (x), what lies right of rack A (y), what lies left of rack C (z).
-  const soluk = { uSoluk: { value: new THREE.Vector3() }, uSayfa: { value: new THREE.Vector3(0.9333, 0.9412, 0.9255) } }, SOLUK = `uniform vec3 uSoluk, uSayfa; float solukluk(float x) { return max(uSoluk.x, max(uSoluk.y * clamp((x - 3.8) / 0.3, 0.0, 1.0), uSoluk.z * clamp((6.8 - x) / 0.3, 0.0, 1.0))); }`;
-  depo.traverse((o) => {
-    if (!o.isMesh) return;
-    let q = o; while (q && q.name !== 'zemin' && q.name !== 'depo') q = q.parent;
-    if (q?.name === 'zemin') {
-      // the floor only darkens the page colour, so the scene has no edge
-      o.material = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { h: { value: zemin }, ...soluk },
-        vertexShader: 'attribute vec2 uv1; varying vec2 u; varying float dx; void main() { u = uv1; dx = (modelMatrix * vec4(position, 1.0)).x; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: SOLUK + 'uniform sampler2D h; varying vec2 u; varying float dx; void main() { float acik = max(texture2D(h, vec2(0.5, 0.93)).g, texture2D(h, vec2(0.5, 0.07)).g), g = clamp(1.0 - texture2D(h, u).g / acik - 0.05, 0.0, 1.0); vec2 k = smoothstep(0.0, 0.12, min(u, 1.0 - u)); gl_FragColor = vec4(vec3(0.13, 0.17, 0.17), g * 0.8 * k.x * k.y * (1.0 - solukluk(dx))); }' });
-    } else {
-      o.material = o.material.clone(); o.material.lightMap = isik; o.material.lightMapIntensity = isikGucu; o.material.envMap = cevre; o.material.envMapIntensity = o.material.metalness > 0.5 ? 1 : 0.12;
-      o.material.onBeforeCompile = (g) => { // the read carton is a copy without this: it always stays
-        Object.assign(g.uniforms, soluk);
-        g.vertexShader = g.vertexShader.replace('#include <common>', '#include <common>\nvarying float dx;').replace('#include <project_vertex>', '#include <project_vertex>\ndx = (modelMatrix * vec4(transformed, 1.0)).x;');
-        g.fragmentShader = g.fragmentShader.replace('#include <common>', `#include <common>\n${SOLUK} varying float dx;`).replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uSayfa, solukluk(dx));');
-      };
-    }
-  });
-  const tabelalar = Object.keys(RAF).map(tabela); sahne.add(depo, ...tabelalar);
-  await nefes(); const etiketler = etiketBul(depo, HEDEF), et = etiketler[0]; document.documentElement.dataset.etiket = et.no;
-  const koli = await koliAyir(depo, et); sahne.add(katman(koli.grup, KAHRAMAN));
+  const isikGucu = 1.4531 * Math.PI * 1.12, soluk = { uSoluk: { value: new THREE.Vector3() }, uSayfa: { value: new THREE.Vector3(0.9333, 0.9412, 0.9255) } };
+  const ham = { value: 0 }, guc = { isik: { value: isikGucu }, metal: { value: 1 }, mat: { value: 0.12 } }; // the light in the warehouse: baked, mirrored by metal and by everything else
+  const raf = (m, ek) => yuzey('raf', { ...malzeme(m), tIsik: isik, uCevre: cevre, ...soluk, uHam: ham, ...ek }, { side: THREE.DoubleSide });
+  depo.material = mal.map((m) => raf(m, { uIsikGuc: guc.isik, uCevreGuc: m.pm[1] > 0.5 ? guc.metal : guc.mat }));
+  koli.material = mal.map((m) => raf(m, { uIsikGuc: isikGucu, uCevreGuc: 0.12, uSolar: 0 })); // the read carton: it always stays, and it stays lit
+  zemin.material = yuzey('zemin', { h: zeminIsigi, ...soluk }, { transparent: true, depthWrite: false });
+  const tabelalar = Object.keys(RAF).map(tabela); sahne.add(depo, zemin, ...tabelalar);
+  // all labels with their size and the cell of their picture; the first one is being read, on the carton that stands alone
+  const etiketler = olcu.etiket.map(([x, y, z, w, h, no]) => ({ m: new THREE.Vector3(x, y, z), w, h, no })), et = etiketler[0]; document.documentElement.dataset.etiket = et.no;
+  koli.position.set(...olcu.koli.merkez); sahne.add(katman(koli, KAHRAMAN));
 
   const goz = new THREE.PerspectiveCamera(20, 3164 / 1458, 0.05, 30); // what the phone sees, turned to portrait
-  goz.position.set(et.m.x, et.m.y, et.m.z + et.w * 3); goz.up.set(-1, 0, 0); goz.lookAt(et.m);
+  goz.position.set(et.m.x, et.m.y, et.m.z + et.w * 3); goz.up.set(-1, 0, 0); goz.lookAt(et.m); goz.layers.enableAll();
   const hedef = new THREE.WebGLRenderTarget(2048, 944, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, type: THREE.HalfFloatType, anisotropy: 16 });
 
-  await nefes(); await agir(); const tel = telefon(hedef.texture, cevre), B = 15, dik = new THREE.Group();
+  const tel = telefon(yuzey('duz', { uRenk: new THREE.Color(1.25, 1.25, 1.25), uResim: 1, tRenk: hedef.texture, uNotr: 1 }), { uCevre: cevre, uNotr: 1 }), B = 15, dik = new THREE.Group();
   tel.rotation.z = Math.PI / 2; dik.add(tel); dik.scale.setScalar(B);
   dik.position.set(et.m.x + 1.7, et.m.y - 0.1, 2.3); dik.rotation.set(-0.12, -0.38, 0, 'YXZ');
-  const { ekran } = tel.userData; ekran.material.toneMapped = true; ekran.material.color.setScalar(1.25);
-  const cizgi = (w, h, x, y, renk) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: renk, toneMapped: false })); m.position.set(x, y, 0.0044); dik.add(m); };
+  const beyaz = yuzey('duz'), sari = yuzey('duz', { uRenk: KEHRIBAR });
+  const cizgi = (w, h, x, y, mal) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mal); m.position.set(x, y, 0.0044); dik.add(m); };
   const kx = 0.0325, ky = 0.0225, kl = 0.009, kk = 0.0012;
-  for (const sx of [-1, 1]) for (const sy of [-1, 1]) { cizgi(kl, kk, sx * (kx - kl / 2), sy * ky, '#fff'); cizgi(kk, kl, sx * (kx - kk / 2), sy * (ky - kl / 2 + kk / 2), '#fff'); }
-  cizgi(0.05, 0.0009, 0, -0.003, KEHRIBAR);
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) { cizgi(kl, kk, sx * (kx - kl / 2), sy * ky, beyaz); cizgi(kk, kl, sx * (kx - kk / 2), sy * (ky - kl / 2 + kk / 2), beyaz); }
+  cizgi(0.05, 0.0009, 0, -0.003, sari);
 
   // light fan from the back camera to the label
   dik.updateMatrixWorld(true);
@@ -130,18 +66,19 @@ export async function kur(r, main) {
   const sol = s.clone(), sag = s.clone(); sol.x -= et.w * 0.62; sag.x += et.w * 0.62;
   const yel = new THREE.BufferGeometry().setFromPoints([uc, sol, sag]);
   yel.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 0.75, 1, 1, 1, 0.22, 1, 1, 1, 0.22], 4));
-  const isin = new THREE.Mesh(yel, new THREE.MeshBasicMaterial({ color: KEHRIBAR, vertexColors: true, transparent: true, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }));
-  const iz = new THREE.Mesh(new THREE.PlaneGeometry(et.w * 1.24, 0.013), new THREE.MeshBasicMaterial({ color: KEHRIBAR, transparent: true, toneMapped: false })); iz.position.copy(s);
+  const parlak = { value: 1 }, isin = new THREE.Mesh(yel, yuzey('duz', { uRenk: KEHRIBAR, uOpak: parlak, uKose: 1 }, { transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+  const iz = new THREE.Mesh(new THREE.PlaneGeometry(et.w * 1.24, 0.013), yuzey('duz', { uRenk: KEHRIBAR, uOpak: parlak }, { transparent: true })); iz.position.copy(s);
   sahne.add(dik, katman(isin, USTLUK), katman(iz, USTLUK));
 
-  await nefes(); goz.layers.enableAll();
-  await golgele(r, sahne, goz, hedef); await dokulariYukle(r, sahne);
-  dik.visible = isin.visible = iz.visible = false;
-  r.setClearColor('#dfe3e0', 1); r.setRenderTarget(hedef); r.clear(); r.render(sahne, goz); r.setRenderTarget(null); r.setClearColor(0, 0);
-  dik.visible = isin.visible = iz.visible = true;
+  /** Before the first drawing: the picture on the phone, a real one of the label. It gets its tone later, together with the phone. */
+  const hazirla = () => {
+    dik.visible = isin.visible = iz.visible = secili.visible = false; ham.value = 1;
+    r.setClearColor('#dfe3e0', 1); r.setRenderTarget(hedef); r.clear(); r.render(sahne, goz); r.setRenderTarget(null); r.setClearColor(0, 0);
+    dik.visible = isin.visible = iz.visible = secili.visible = true; ham.value = 0;
+  };
 
   // the frame around the label that is meant: four amber corners
-  const secili = new THREE.Group(), sariMal = new THREE.MeshBasicMaterial({ color: KEHRIBAR, transparent: true, toneMapped: false, depthTest: false });
+  const secili = new THREE.Group(), sariMal = yuzey('duz', { uRenk: KEHRIBAR }, { transparent: true, depthTest: false });
   for (const x of [-1, 1]) for (const y of [-1, 1]) for (const [w, h] of [[0.26, 0.045], [0.045, 0.26]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), sariMal); m.position.set(x * (0.5 - w / 2), y * (0.5 - h / 2), 0); m.renderOrder = 4; secili.add(m); }
   sahne.add(katman(secili, USTLUK));
   const sec = (e, k) => { secili.position.copy(e.m); secili.position.z += 0.02; secili.scale.set(e.w * 1.35, e.h * 1.6, 1).multiplyScalar(1 + 0.5 * (1 - k)); };
@@ -164,7 +101,6 @@ export async function kur(r, main) {
     Object.assign(kamera, { left: -x * (1 + 2 * sx), right: x * (1 - 2 * sx), top: y * (1 + 2 * sy), bottom: -y * (1 - 2 * sy) });
   };
 
-  const maller = []; depo.traverse((o) => { if (o.isMesh && o.material.isMeshStandardMaterial) maller.push([o.material, o.material.lightMapIntensity, o.material.envMapIntensity]); });
   const zeminMal = main.querySelector('.arka'), adres = main.querySelector('.adres'), okunan = main.querySelector('.okunan'), ACIK = [0xee, 0xf0, 0xec], KOYU = [0x0b, 0x1a, 0x19];
   let adresli = null;
   const adresYaz = (e) => { if (adresli === e) return; adresli = e; const [kod, y] = ETIKET[e.no]; adres.firstChild.textContent = e.no > 13 && dil === 'en' ? 'Cold room' : y; adres.lastChild.textContent = kod; };
@@ -195,11 +131,12 @@ export async function kur(r, main) {
   const uclar3 = yel.attributes.position, ucYeri = new THREE.Vector3(-0.022, 0.058, -0.0045), v3 = new THREE.Vector3();
   const yaklas = (k) => {
     const [p, olcek, disari] = yer.tel, acik = Math.max(0, 1 - k * 8) * yer.isin;
-    isin.material.opacity = iz.material.opacity = acik; isin.visible = iz.visible = acik > 0; iz.position.y = s.y + et.h * yer.cizgi;
+    parlak.value = acik; isin.visible = iz.visible = acik > 0; iz.position.y = s.y + et.h * yer.cizgi;
     dik.position.copy(p); dik.position.x += 4 * k * k + 6 * disari * disari; dik.scale.setScalar(olcek); dik.visible = disari < 1; dik.updateMatrixWorld(true);
     if (acik) { dik.localToWorld(v3.copy(ucYeri)); uclar3.setXYZ(0, v3.x, v3.y, v3.z); uclar3.setY(1, iz.position.y); uclar3.setY(2, iz.position.y); uclar3.needsUpdate = true; }
-    const g = 1 - 0.93 * yer.gece; for (const [m, l, c] of maller) { m.lightMapIntensity = l * g; m.envMapIntensity = c * g; } for (const t of tabelalar) { const { x, y, z } = soluk.uSoluk.value, u = t.position.x; t.material.color.setScalar(1 - 0.75 * yer.gece); t.material.opacity = 1 - Math.max(x, u > 3.8 ? y : 0, u < 6.8 ? z : 0); }
-    sariMal.opacity = yer.sec * (1 - k); secili.visible = sariMal.opacity > 0.01;
+    const g = 1 - 0.93 * yer.gece; guc.isik.value = isikGucu * g; guc.metal.value = g; guc.mat.value = 0.12 * g;
+    for (const t of tabelalar) { const { x, y, z } = soluk.uSoluk.value, u = t.position.x, { uRenk, uOpak } = t.material.uniforms; uRenk.value.setScalar(1 - 0.75 * yer.gece); uOpak.value = 1 - Math.max(x, u > 3.8 ? y : 0, u < 6.8 ? z : 0); }
+    const s1 = sariMal.uniforms.uOpak.value = yer.sec * (1 - k); secili.visible = s1 > 0.01;
   };
 
   // The visitor's moment: cartons on the shelves can be scanned by touching them. What was read moves to the top of the list.
@@ -221,6 +158,6 @@ export async function kur(r, main) {
   main.addEventListener('click', (o) => { if (o.target.closest('#okutucu')) okut(etiketler[++sira * 7 % etiketler.length]); else { const e = koliBul(o); if (e) okut(e); } });
   main.addEventListener('pointermove', (o) => { if (o.pointerType === 'mouse') main.style.cursor = koliBul(o) ? 'pointer' : ''; });
 
-  const d = { sahne, kamera, kadraj, kahraman: { nesne: koli.grup, kutu: koli.boy }, yaklas, film, uclar: [0, AKTAR], yak: () => bosalt(), atik: [hedef, cevre] };
+  const d = { sahne, kamera, kadraj, kahraman: { nesne: koli, kutu: new THREE.Vector3(...olcu.koli.boy) }, hazirla, yaklas, film, uclar: [0, AKTAR], yak: () => bosalt(), atik: [hedef] };
   return d;
 }

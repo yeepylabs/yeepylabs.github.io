@@ -24,6 +24,7 @@ let calisiyor = false, once = 0, cizildi = 0, ek = 0, cizilen = '', dokunuyor = 
 let parmak = null, parmakla = false, oynar = false; // the running swipe; the last move came from a finger; the picture is changing
 let beklenen = false, sonuncu = null;          // the film waits for a world; what was drawn last
 let cark = 0, ped = { zaman: 0 }, yer = 0;     // time of the last notch; the movement on a touch pad; the place last scrolled to
+let perdeli = null;                            // the light of the opening still goes up: input counts already (this hears of it), the picture moves after it
 
 const boy = () => tuvalBoyu()[1] * 0.9;   // pixels of scrolling from one state to the next
 /** Where the page is scrolled to. Asking the browser makes it work out all styles at once, 6-14 ms on a phone; there it is known. */
@@ -118,7 +119,7 @@ async function sadeKare(h, sakin) {
   if (acele) { const { tamam } = acele; acele = null; tamam(); }
 }
 
-function calistir() { if (!film || calisiyor) return; calisiyor = true; once = performance.now(); if (!sade.matches) hizla(); requestAnimationFrame(kare); }
+function calistir() { if (!film || calisiyor || perdeli) return; calisiyor = true; once = performance.now(); if (!sade.matches) hizla(); requestAnimationFrame(kare); }
 const durgun = () => film && !calisiyor;
 
 /**
@@ -133,6 +134,9 @@ export function ac(tanim, k = 0) {
   kok.style.touchAction = 'pinch-zoom'; // a finger is read below, not scrolled
   film.canli = goster(k, k, 0); if (film.canli) calistir(); else netlestir(durgun, yenile);
 }
+
+/** Holds the picture of the film still while the light of the opening goes up. `f` is called when somebody scrolls meanwhile; `null`: the light is there, the film goes where it was asked to. */
+export function beklet(f) { perdeli = f; if (!f && film && (film.canli || Math.abs(kayan() / boy() - p) > 1e-3)) calistir(); }
 
 /** The page is left: the scroll length goes, the picture stays. */
 export function kapat() {
@@ -166,15 +170,17 @@ function olcule() { kok.style.setProperty('--film', `${film.son * boy()}px`); }
 
 addEventListener('scroll', () => {
   if (!film || Math.abs(scrollY - bilinenY) < 1.5) return;
-  yer = scrollY / boy(); yon = Math.sign(scrollY - bilinenY); bilinenY = scrollY; sonKaydirma = performance.now(); parmakla = false; calistir();
+  yer = scrollY / boy(); yon = Math.sign(scrollY - bilinenY); bilinenY = scrollY; sonKaydirma = performance.now(); parmakla = false; perdeli?.(); calistir();
 }, { passive: true });
 
 // ---- wheel. A notch of a mouse is one state; past an end only a new turn of the wheel leads on, not the rest of a long one.
 // A touch pad sends a stream of small steps: one movement (until it stops, or starts anew) is one state.
+/** Past an end the page decides where it goes on. */
+const disari = (d) => { if (perdeli) perdeli(); else film.disari?.(d); };
 /** To state `k`, without waiting for anything. */
 function gotur(k) {
-  if (k < 0 || k > film.son) { film.disari?.(k < 0 ? -1 : 1); return; } // past an end: the page decides
-  k = sinirli(k); yon = Math.sign(k - p) || yon; kaydir(k); sonKaydirma = 0; calistir();
+  if (k < 0 || k > film.son) { disari(k < 0 ? -1 : 1); return; }
+  perdeli?.(); k = sinirli(k); yon = Math.sign(k - p) || yon; kaydir(k); sonKaydirma = 0; calistir();
 }
 function centik(d, n) {
   const bas = Math.round(yer), k = bas + d, yeni = n - cark > ARA; cark = n;
@@ -222,7 +228,7 @@ function oynadi(e) {
   if (!parmak.tuttu) {
     const dx = t.clientX - parmak.x; if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
     if (Math.abs(dx) > Math.abs(dy)) { parmak = null; return; } // sideways
-    parmak.tuttu = true; parmakla = true;
+    parmak.tuttu = true; parmakla = true; perdeli?.();
   }
   parmak.yol = dy; if (Math.abs(dy) > Math.abs(parmak.uc) || Math.sign(dy) !== Math.sign(parmak.uc)) parmak.uc = dy;
   const k = parmak.bas + kis(dy / (YOL * tuvalBoyu()[1]), -1, 1);
@@ -234,7 +240,7 @@ function bitti(e) {
   if (film && parmak?.tuttu) {
     const { bas, yol, uc, kenarda } = parmak, gider = e.type === 'touchend' && Math.abs(yol) > BASLA && Math.abs(uc - yol) < GERI;
     const k = bas + (gider ? Math.sign(yol) : 0); birakParmak(k);
-    if (kenarda && (k < 0 || k > film.son)) film.disari?.(Math.sign(yol));
+    if (kenarda && (k < 0 || k > film.son)) disari(Math.sign(yol));
   } else { parmak = null; sonKaydirma = performance.now(); calistir(); }
 }
 addEventListener('resize', () => { if (film) { olcule(); kaydir(Math.round(yer)); calistir(); } }); // where it was going, not where it is
