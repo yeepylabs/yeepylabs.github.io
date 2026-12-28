@@ -28,6 +28,20 @@ a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-r
 /* The states of a film: whole pages on the home page, blocks of text inside .on on a product page. Only those with .acik are seen. */
 .hal { color: var(--yazi); }
 .hal:not(.acik) { visibility: hidden; }
+/* The brand name of the home page, and in the same place on every page the one that lights up while the site loads (dil.js,
+   gezinme.js). Its size leaves room for the names of the map. */
+.marka, .acilis b { --boy: min(16.5vw, 41vh); --yer: 37%; position: absolute; left: 0; right: 0; top: var(--yer); translate: 0 -50%; text-align: center; font: 600 var(--boy)/0.9 var(--metin); letter-spacing: -0.045em; white-space: nowrap; }
+.acilis { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.acilis i { font-style: normal; opacity: 0.16; transition: opacity 0.5s; }
+.acilis p { --boy: min(16.5vw, 41vh); --yer: 37%; position: absolute; left: 0; right: 0; top: calc(var(--yer) + 0.62 * var(--boy)); text-align: center; }
+@media (max-width: 760px), (max-aspect-ratio: 1/1) { .marka, .acilis :is(b, p) { --boy: min(18.5vw, 41vh); --yer: max(41svh, 246px); } } /* small viewport like the list; dunya/ana.js hangs the block under it by the same height */
+@media (prefers-reduced-motion: reduce) { .acilis i { transition: none; } }
+html[data-acilis]:not([data-acik]) :is(#tuval, .harita, .harita *, body > main .on, body > main .marka) { visibility: hidden; }
+html[data-acilis]:not([data-hazir]) .harita { pointer-events: none; }
+html[data-acilis]:not([data-hazir]) { --film: 1px; } /* a page that can scroll draws the edges of its letters in another way: from the start, or the name would change when the film opens */
+/* until dil.js has run; it ends by itself, should that file never come */
+@media (scripting: enabled) { html:not([data-acilis], [data-acik]) body > main[data-dunya] :is(.on, .marka) { animation: gizle 8s; } }
+@keyframes gizle { from, to { visibility: hidden; } }
 /* The map (harita.js): one row per place. The mark is the length of a row's line, so it moves as the film does; the margin
    keeps the names still meanwhile. The colours are those of the page on screen (data-dunya). */
 .harita { --yazi: #ece8e0; --zemin: #060607; position: fixed; z-index: 3; right: max(0.375rem, env(safe-area-inset-right, 0px)); top: 50svh; translate: 0 -50%; display: grid; justify-items: end; padding: 0.5rem 0.5rem 0.5rem 0.625rem; border-radius: 0.625rem; background: color-mix(in srgb, var(--zemin) 72%, transparent); color: var(--yazi); font: 500 0.8125rem/1.25 var(--metin); touch-action: none; user-select: none; -webkit-user-select: none; transition: color 0.4s, background-color 0.4s; }

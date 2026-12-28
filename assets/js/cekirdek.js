@@ -72,6 +72,10 @@ export const isindir = (f) => { isinan = f; };
 /** A touch device draws a picture that moves: a world then leaves out what is only seen at rest (its `hafif(k)`). */
 export const hafif = () => DOKUNMATIK && (isinan || oranSimdi !== TAM_ORAN);
 
+let perde = false;
+/** The site is still behind its loading screen: nothing on it needs the main thread, so work may take most of every frame. */
+export const perdede = (f) => { perde = f; };
+
 let mesgul = () => false, donuyor = () => false;
 /** While `f` is true, the loading of worlds waits: a page move is playing, or a film is moving on a touch device. `g`: a move waits for its world. */
 export const nefesteBekle = (f, g) => { mesgul = () => f() || (DOKUNMATIK && yolda && g()); donuyor = g; }; // on a phone not even such a move is disturbed on its way to the pose in which it waits
@@ -84,7 +88,7 @@ let cizici = null, acici = null, sayac = 0; const beklenen = new Map(), seritler
 let bekledi = 0; // frames the strips have waited; the same limit as in `nefes`
 function bosalt() {
   if (!mesgul()) bekledi = 0; else if (bekledi++ < 300) { requestAnimationFrame(bosalt); return; }
-  const son = performance.now() + 4;
+  const son = performance.now() + (perde ? 16 : 4);
   do seritler.shift()(); while (seritler.length && performance.now() < son && (!DOKUNMATIK || sabitMi())); // the card of a phone needs as long again for what it is handed
   if (seritler.length) requestAnimationFrame(bosalt);
 }
@@ -148,7 +152,7 @@ export async function golgele(r, sahne, kamera, hedef) {
 
 let dilim = 0; // the end of the time that shaders may take of this frame, shared by everything that builds them
 /** Lets a frame through once the work of this one has taken a few milliseconds; more on a phone when nothing on the screen moves. */
-export const soluk = async () => { if (performance.now() > dilim) { await nefes(); dilim = performance.now() + (!DOKUNMATIK ? 4 : donuyor() ? (sabit ? 30 : 4) : mesgul() ? 4 : 12); } };
+export const soluk = async () => { if (performance.now() > dilim) { await nefes(); dilim = performance.now() + (perde ? 30 : !DOKUNMATIK ? 4 : donuyor() ? (sabit ? 30 : 4) : mesgul() ? 4 : 12); } };
 
 // ---- work that cannot be cut into pieces. A phone builds shaders in the foreground, one can stop the picture for 400 ms. A move
 // that waits for its world turns around the object meanwhile: before such work the turning comes to rest, and goes on after it.

@@ -1,8 +1,8 @@
 // Links, history and loading. Every page works on its own; with this file the change from one to the next is one continuous move.
 import * as THREE from 'three';
-import { agir, agirDunya, bekleyis, DOKUNMATIK, dokulariYukle, dunyaKur, dunyaSil, GECISTE, hizla, isindir, motor, nefes, nefesteBekle, netlestir, olcKare, parla, sabitMi, soluk, tart, tekTek, zayif } from './cekirdek.js';
-import { BEKLE, ciz, dur, isikGecir, maskeDerle, temizle, yazi, yaziDur, yaziHazirla, yaziKal } from './gecis.js';
-import { cevir, degistir, dil, dondur, hazirla, isit } from './dil.js';
+import { agir, agirDunya, bekleyis, DOKUNMATIK, dokulariYukle, dunyaKur, dunyaSil, GECISTE, hizla, isindir, motor, nefes, nefesteBekle, netlestir, olcKare, parla, perdede, sabitMi, soluk, tart, tekTek, zayif } from './cekirdek.js';
+import { ara, BEKLE, ciz, dur, isikGecir, maskeDerle, temizle, yazi, yaziDur, yaziHazirla, yaziKal } from './gecis.js';
+import { cevir, degistir, dil, dondur, hazirla, isit, yalin } from './dil.js';
 import * as film from './film.js';
 import * as harita from './harita.js';
 
@@ -10,13 +10,23 @@ const HIZ = 0.62, YAVAS = 0.4;                // share of the line per second, a
 const sade = matchMedia('(prefers-reduced-motion: reduce)');
 const yolu = (u) => new URL(u, location.href).pathname.replace(/index\.html$/, '');
 
-/** No 3D here (or its files did not come): the plain page with all its text, as without JavaScript. */
-const yalin = () => { document.querySelector('link[href$="yalin.css"]').media = 'all'; };
-/** The time the card was last taken away, kept for this tab; `sade`: it happened twice within a minute, the plain page comes next. */
-const kayip = (x) => { try { const y = sessionStorage.getItem('kayip'); if (x !== undefined) sessionStorage.setItem('kayip', x); return y; } catch { return null; } };
+const kok = document.documentElement; kok.dataset.acilis = 'yukleniyor';
+/** Kept for this tab. */
+const sakla = (ad, x) => { try { const y = sessionStorage.getItem(ad); if (x !== undefined) sessionStorage.setItem(ad, x); return y; } catch { return null; } };
+/** The time the card was last taken away; `sade`: it happened twice within a minute, the plain page comes next. */
+const kayip = (x) => sakla('kayip', x);
+// `yuk`: worlds are being loaded. Still there at the start: the last visit did not end by itself, the phone had no room for all of them
+if (DOKUNMATIK) { if (sakla('yuk') === '1') kayip(Date.now()); addEventListener('pagehide', () => sakla('yuk', '')); }
 let r; try { if (kayip() === 'sade') { kayip(''); throw new Error('3D was lost twice'); } r = motor(); } catch (e) { yalin(); throw e; }
+/** The whole site is loaded behind the opening screen and stays in memory. Not where that went wrong before: there only what lies near. */
+const tumu = !kayip();
 // Safari takes the card away from a page in the background, and everything on it is gone: the page is opened anew at the same stop, once it is seen
+// A page that is left gives its memory back at once: Safari keeps it for long, and the whole site twice (after a reload) is too much for it
+let birakildi = false;
+addEventListener('pagehide', (e) => { if (e.persisted && !DOKUNMATIK) return; birakildi = true; for (const s of sayfalar.values()) if (s.dunya) dunyaSil(s.dunya); r.forceContextLoss(); });
+addEventListener('pageshow', (e) => { if (e.persisted && birakildi) location.reload(); });
 r.domElement.addEventListener('webglcontextlost', () => {
+  if (birakildi) return;
   const n = Date.now(), son = Number(kayip()); kayip(son && n - son < 60000 ? 'sade' : n);
   const ac = () => { const id = !gecis && !simdi?.yollar && simdi?.haller?.[simdi.hal]?.id; if (id) history.replaceState(history.state, '', '#' + id); location.reload(); };
   if (document.hidden) document.addEventListener('visibilitychange', ac, { once: true }); else ac();
@@ -143,13 +153,13 @@ function yerinde() {
   harita.goster(simdi.yol, simdi.hal ?? 0); yazilar(); agirDunya(simdi.yollar ? null : simdi.dunya);
   if (simdi.haller.length) film.ac(filmi(simdi), simdi.hal); else { dur(r, simdi.dunya); netlestir(durgun, yenile); }
 }
-const durgun = () => !gecis && !film.oynuyor();
+const durgun = () => !gecis && !aciliyor && !film.oynuyor();
 /** On a phone the lines of the text get their pictures while the page rests: at a touch that takes the card 200 ms. */
 let yazilacak = 0;
 const yazilar = () => { if (!DOKUNMATIK) return; clearTimeout(yazilacak); yazilacak = setTimeout(() => { if (gecis || film.degisiyor() || film.dokunuluyor()) return; const { main } = kat(simdi); if (main) yaziHazirla(main); }, 300); };
 // while a move between two loaded worlds plays, nothing else is loaded; a move that waits for its world is never held up
-nefesteBekle(() => !!(gecis?.alt?.main && gecis.ust.main) || (DOKUNMATIK && (film.degisiyor() || film.dokunuluyor())), () => !!(gecis?.alt && !(gecis.alt.main && gecis.ust.main)) || film.bekleniyor());
-const yenile = () => { if (simdi.haller.length) film.yenile(); else dur(r, simdi.dunya); };
+nefesteBekle(() => aciliyor || !!(gecis?.alt?.main && gecis.ust.main) || (DOKUNMATIK && (film.degisiyor() || film.dokunuluyor())), () => !!(gecis?.alt && !(gecis.alt.main && gecis.ust.main)) || film.bekleniyor());
+const yenile = () => { if (perdeCiz) perdeCiz(); else if (simdi.haller.length) film.yenile(); else dur(r, simdi.dunya); };
 /** What is on screen, once more in the same frame: the canvas keeps nothing after something else has been drawn on it. */
 const ekrani = () => { if (gecis?.alt) ciz(r, gecis.alt, gecis.ust, gecis.t, gecis.ek); else if (film.oynuyor()) film.tekrar(); else yenile(); };
 /** One hidden pixel of something, and the picture of the page over it. */
@@ -205,28 +215,35 @@ async function onden(yol) {
     await nefes(); if (gecis || film.oynuyor() || film.dokunuluyor() || sayfalar.get(yol) !== s || !s.dunya || kat(simdi).dunya !== a.dunya) { s.isindi = false; return; }
     gizli(is);
   }
-  // the browser needs up to 70 ms for the first gradient of its kind: let it paint two pixels of the page background now
+}
+
+/** The browser needs up to 70 ms for the first gradient of its kind: let it paint two pixels of the page background, at rest (while everything loads it skips them). */
+async function boyat(yol) {
+  const s = sayfalar.get(yol); if (!s?.main || s.boyandi || gecis) return; s.boyandi = true;
   const arka = s.main.querySelector('.arka'), iz = arka.parentNode.cloneNode(); iz.append(arka.cloneNode()); iz.setAttribute('aria-hidden', 'true');
   iz.style.cssText = 'position: fixed; inset: 0 auto auto 0; width: 2px; height: 2px; min-height: 0; opacity: 0.01; z-index: 3; pointer-events: none';
-  document.body.append(iz); setTimeout(() => iz.remove(), 200);
+  document.body.append(iz); await new Promise((ok) => setTimeout(ok, 200)); iz.remove();
 }
 
 /**
- * At most three worlds stay in memory, not counting the small one of the home page: this one, the one before it, and as many of
- * the neighbours on the line as there is room for, the next one first. On the home page: this state, then the nearest ones.
+ * What is still missing is loaded while the page rests, the nearest first. Where not everything has room (`tumu`), at most three
+ * worlds stay in memory, not counting the small one of the home page: this one, the one before it, and as many of the
+ * neighbours on the line as possible, the next one first. On the home page: this state, then the nearest ones.
  */
 function topla() {
-  const kalan = new Set(), al = (yol) => { if (yol && yol !== '/' && kalan.size < 3) kalan.add(yol); };
+  const kalan = new Set(), al = (yol) => { if (yol && yol !== '/' && (tumu || kalan.size < 3)) kalan.add(yol); };
   if (simdi.yollar) { const k = simdi.hal, y = simdi.yollar; for (const i of [k, k + 1, k - 1, k + 2, k + 3]) al(y[i]); } else {
     const bul = (s) => { const a = simdi.main.querySelector(s); return a && yolu(a.href); };
     for (const yol of [simdi.yol, onceki?.yol, onceki?.yollar?.[onceki.hal], bul('[rel=next]'), bul('[rel=prev]')]) al(yol);
   }
+  if (tumu) { sayfalar.get('/')?.yollar?.forEach(al); kalan.add('/'); }
   const bu = simdi, hal = simdi.hal, liste = [...kalan].filter((yol) => yol !== simdi.yol);
-  for (const [yol, s] of sayfalar) if (s.dunya && !kalan.has(yol) && yol !== '/') { dunyaSil(s.dunya); sayfalar.delete(yol); }
+  if (!tumu) for (const [yol, s] of sayfalar) if (s.dunya && !kalan.has(yol) && yol !== '/') { dunyaSil(s.dunya); sayfalar.delete(yol); }
   (window.requestIdleCallback ?? setTimeout)(async () => {
     // on a phone the building of a world can hold up a tap for 400 ms: whoever only passes through goes on without it
     if (DOKUNMATIK && !bu.yollar && onceki) await new Promise((ok) => setTimeout(ok, 1000));
-    for (const yol of liste) { if (gecis || simdi !== bu || simdi.hal !== hal) return; await onden(yol); }
+    for (const yol of liste) { if (gecis || simdi !== bu || simdi.hal !== hal) return; await onden(yol); await boyat(yol); }
+    if (DOKUNMATIK) sakla('yuk', '');
     if (DOKUNMATIK && !bu.yollar) await filmeIsin(bu);
   });
 }
@@ -409,11 +426,63 @@ addEventListener('click', (e) => {
 /** A world at rest has changed something in its picture. A page move or a language change draws every frame anyway. */
 addEventListener('ciz', (e) => { if (gecis || dilde || !simdi.dunya || kat(simdi).dunya !== e.detail?.() || film.oynuyor()) return; hizla(); yenile(); netlestir(durgun, yenile); });
 
-// ---- start
+// ---- start: the whole site is loaded behind the brand name (`.acilis`, dil.js), then the light goes up
+const EN_COK = 10000, ACILIS = 1.7;           // ms after which the site opens with what is there; seconds the opening takes
+const perde = document.querySelector('.acilis'), harfler = [...(perde?.querySelectorAll('i') ?? [])];
+/** `x`: how much is loaded, 0 … 1. */
+const ilerledi = (x) => harfler.forEach((h, i) => { h.style.opacity = 0.16 + 0.84 * Math.min(1, Math.max(0, x * harfler.length - i)); });
+
+/** Everything the site can show, the nearest first and one after the other: worlds share the settings of the one renderer. */
+async function hepsiniYukle() {
+  const ev = sayfa('/'); await ev.tanim; const urunler = ev.yollar.slice(1, -1), bu = urunler.indexOf(simdi.yol), uzak = (yol) => { const n = urunler.indexOf(yol) - bu; return n > 0 ? n - 0.5 : -n; };
+  const liste = ['/', ...urunler.sort((a, b) => uzak(a) - uzak(b))].filter((yol) => yol !== simdi.yol), adim = 1 + 2 * liste.length; let n = 1; ilerledi(n / adim);
+  for (const yol of liste) for (const is of [() => sayfa(yol).hazir, () => onden(yol)]) {
+    if (!perdeCiz || aciliyor) return; // time is up: `topla` goes on
+    await is().catch(() => {}); if (perdeCiz && !aciliyor) ilerledi(++n / adim); // a world that did not come is asked for again when it is needed
+  }
+}
+
+/** The light goes up: a dark world comes out of the night under the studio strip, a bright one out of the colour of its page. */
+async function isigiAc() {
+  const s = simdi, d = s.dunya, { main } = kat(s), karanlik = d.karanlik && !s.hal, tuval = r.domElement, sol = (el, k, ms) => el?.animate({ opacity: k }, { duration: ms, easing: 'ease-in-out', fill: 'both' });
+  ilerledi(1); await Promise.allSettled(perde.getAnimations({ subtree: true }).map((a) => a.finished)); // the last letters
+  aciliyor = true; perdede(false);
+  if (sade.matches) { await sol(document.body, [1, 0], 140).finished; perde.remove(); kok.dataset.acik = '1'; perdeCiz(); await sol(document.body, [0, 1], 200).finished; document.body.getAnimations().forEach((x) => x.cancel()); return; }
+  s.main.inert = true; if (s.yollar) perde.querySelector('b').remove(); // the real one stands in the same place, behind the canvas
+  const solan = [sol(perde, [1, 0], s.yollar ? 300 : 700), sol(document.querySelector('.harita'), [0, 1], 900)], duran = perdeCiz;
+  if (!karanlik) solan.push(sol(tuval, [0, 1], 1100)); else { agirDunya(d); hizla(); }
+  let t = 0, once = performance.now();
+  if (karanlik) perdeCiz = () => dur(r, d, { isik: ara(t, 0.12, 0.8), oda: 1 - ara(t, 0.2, 0.95), serit: ara(t, 0.02, 0.3) * (1 - ara(t, 0.4, 0.75)), aci: (0.75 * t - 0.25) * Math.sign(d.yon[0]) });
+  const metin = () => yazi(main, (t - 0.45) / 0.55, 16, (el) => (el.matches('.marka') ? 1 : null));
+  metin(); perdeCiz(); kok.dataset.acik = '1';
+  while (t < 1) {
+    const simdiki = await new Promise(requestAnimationFrame); t = Math.min(1, t + Math.min(0.05, Math.max(0, simdiki - once) / 1000) / ACILIS); once = simdiki;
+    metin(); if (karanlik) perdeCiz();
+  }
+  perdeCiz = duran; yaziDur(main); perde.remove(); solan.forEach((x) => x?.cancel()); s.main.inert = false;
+}
+
+/** From the first world to a page that can be used. */
+async function basla() {
+  const donus = () => location.reload(); addEventListener('popstate', donus); // back while the site loads: the page of that address
+  const s = simdi, d = s.dunya, k = Math.max(0, durakNo(s, location.hash));
+  s.hal = kayit.hal = k; if (!s.yollar) { goster(s, k); durakta(s, k); } const ek = d.film?.(k, k, 0, r); d.duran = null; perdeCiz = () => dur(r, d, ek);
+  await derle(d); perdeCiz();
+  const yan = harita.kur().then(() => harita.goster(s.yol, k)).catch(() => {});
+  if (tumu) { if (DOKUNMATIK) sakla('yuk', '1'); await Promise.race([hepsiniYukle().catch(() => {}), new Promise((ok) => setTimeout(ok, EN_COK - performance.now()))]); }
+  await Promise.race([yan, new Promise((ok) => setTimeout(ok, 1000))]);
+  await isigiAc(); perdeCiz = null; aciliyor = false;
+  removeEventListener('popstate', donus); yerinde(); baglan(); topla(); isit(kat(s).main, s.yon); // not earlier: while everything loads, its frames are skipped
+}
+
+let perdeCiz = null, aciliyor = false; // draws the page while its film is not open yet; the light is going up
+perdede(!!perde);
 const ilk = simdi = sayfa(yolu(location.href), document);
 try { await ilk.hazir; } catch (e) { yalin(); throw e; }
 const p = new URLSearchParams(location.search), deneme = p.get('gecis');
+if (p.has('film') || deneme !== null) { perdede(false); perde?.remove(); kok.dataset.acik = '1'; }
 const tazele = () => (gecis ? gecis.alt && ciz(r, gecis.alt, gecis.ust, gecis.t, gecis.ek) : yenile());
+addEventListener('resize', tazele);
 if (p.has('film')) { // ?film=1.5 freezes the film halfway between two states; `dene(a, b, t)` shows any change, also a far one
   const f = filmi(simdi), x = Number(p.get('film')), a = Math.min(Math.floor(x), f.son - 1); if (simdi.yollar) kayit = {};
   await derle(simdi.dunya);
@@ -427,6 +496,5 @@ if (p.has('film')) { // ?film=1.5 freezes the film halfway between two states; `
   s.main.classList.add('gecen'); simdi.main.after(s.main);
   gecis = { alt: kat(simdi), ust: kat(s), kaynak: simdi, hedef: s, t: Number(p.get('t')), ek: 0 }; tazele();
   globalThis.dene = (t) => { gecis.t = t; tazele(); };
-} else { kayit.hal = simdi.hal = Math.max(0, durakNo(simdi, location.hash)); yerinde(); if (simdi.hal) durakta(simdi, simdi.hal); derle(simdi.dunya); baglan(); topla(); isit(kat(simdi).main, simdi.yon); harita.kur().then(() => harita.goster(simdi.yol, simdi.haller.length ? film.durum() : 0)); }
-addEventListener('resize', tazele);
-document.documentElement.dataset.hazir = '1';
+} else try { await basla(); } catch (e) { yalin(); throw e; }
+kok.dataset.hazir = '1';

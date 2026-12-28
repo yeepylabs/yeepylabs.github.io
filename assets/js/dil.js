@@ -131,6 +131,18 @@ export function degistir(main, yon, sade, kare) {
 }
 
 // ---- first page: runs before the first paint (`blocking=render`), so nobody sees the wrong language
-document.documentElement.lang = dil;
+const kok = document.documentElement; kok.lang = dil;
+
+/** No 3D here (or its files did not come): the plain page with all its text, as without JavaScript. */
+export function yalin() { document.querySelector('link[href$="yalin.css"]').media = 'all'; document.querySelector('.acilis')?.remove(); kok.dataset.acik = '1'; }
+
+// The site is loaded as a whole behind this: the brand name in its place on the home page, whose letters light up (gezinme.js)
+const arka = document.querySelector('main[data-dunya] .arka');
+if (arka) {
+  const perde = document.createElement('div'); perde.className = 'acilis'; perde.setAttribute('role', 'status');
+  perde.innerHTML = `<b aria-hidden="true">${[...'YeePyLabs'].map((h) => `<i>${h}</i>`).join('')}</b><p data-en="Getting ready">Hazırlanıyor</p>`;
+  arka.after(perde); kok.dataset.acilis = 'bekliyor'; // gezinme.js takes over from here; should it or one of its files not come, nobody is left waiting
+  addEventListener('error', (e) => { if (kok.dataset.acilis === 'bekliyor' && (e.target.src ?? e.filename ?? '').startsWith(location.origin)) yalin(); }, true);
+}
 for (const el of document.querySelectorAll('main')) hazirla(el);
 const ad = document.querySelector('title'); ad.dataset.tr = ad.textContent; ad.textContent = ad.dataset[dil];
