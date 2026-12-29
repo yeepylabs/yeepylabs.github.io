@@ -1,6 +1,7 @@
-/* The legal texts of RoboMimar (robomimar/lisans, gizlilik, iade): ordinary scrolled documents on top of ortak.css, in the
-   colours of the product. Both languages are in the page, <html lang> (dil.js, the button) decides which one is seen.
-   These files are written by tools/make-site.mjs of the RoboMimar project; do not edit their text here. */
+/* The legal texts: ordinary scrolled documents on top of ortak.css, in the colours of the product (RoboMimar's unless <html>
+   has another class). Both languages are in the page, <html lang> (the button) decides which one is seen.
+   Do not edit their text here: robomimar/{lisans,gizlilik,iade} are written by tools/make-site.mjs of the RoboMimar project,
+   standby/gizlilik and stok/gizlilik by kaynak/gizlilik.mjs. */
 html { background: #efe6d6; color-scheme: light; }
 html::after { display: none; }
 body { position: static; min-height: 0; color: #22355a; }
@@ -17,5 +18,15 @@ body { position: static; min-height: 0; color: #22355a; }
 .belge .yururluk { opacity: 0.72; }
 .belge nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid color-mix(in srgb, currentcolor 18%, transparent); }
 .belge nav a, .belge article a { text-decoration: underline; text-underline-offset: 0.2em; }
+.belge table { width: 100%; margin: 0.75rem 0; border-collapse: collapse; }
+.belge th, .belge td { padding: 0.625rem 0; border-top: 1px solid color-mix(in srgb, currentcolor 18%, transparent); text-align: left; vertical-align: top; }
+.belge th { width: 12rem; padding-right: 1rem; }
+@media (max-width: 34rem) { .belge th, .belge td { display: block; width: auto; } .belge td { padding-top: 0; border-top: 0; } }
+.belge .ozet { padding: 0.25rem 1.25rem; border: 1px solid color-mix(in srgb, currentcolor 18%, transparent); border-radius: 0.625rem; }
+.belge .ozet h2 { margin-top: 0.75rem; }
+html.standby { background: #000; color-scheme: dark; }
+.standby body { color: #f6e9d3; }
+html.stok { background: #eef0ec; }
+.stok body { color: #10312e; }
 html[lang=tr] article[lang=en], html[lang=en] article[lang=tr] { display: none; }
 @media (scripting: none) { .belge-ust .dil { display: none; } }

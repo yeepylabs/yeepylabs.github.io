@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="tr" class="stok">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title data-en="Privacy · Stok+">Gizlilik · Stok+</title>
+  <meta name="theme-color" content="#eef0ec">
+  <link rel="canonical" href="https://yeepylabs.com/stok/gizlilik/">
+  <link rel="icon" href="/assets/img/simge.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/ortak.css">
+  <link rel="stylesheet" href="/assets/css/belge.css">
+  <script type="module" src="/assets/js/dil.js" blocking="render"></script>
+  <script type="module">
+    const b = document.querySelector('.dil'), ad = document.querySelector('title'), kok = document.documentElement;
+    const yaz = () => { b.textContent = kok.lang === 'en' ? 'TR' : 'EN'; b.ariaLabel = kok.lang === 'en' ? 'Türkçeye geç' : 'Switch to English'; };
+    b.addEventListener('click', () => {
+      kok.lang = kok.lang === 'en' ? 'tr' : 'en'; yaz(); ad.textContent = ad.dataset[kok.lang];
+      try { localStorage.setItem('dil', kok.lang); } catch { /* private window */ }
+    });
+    yaz();
+  </script>
+</head>
+<body>
+  <header class="belge-ust"><a href="/stok/">Stok+</a><button type="button" class="dil">EN</button></header>
+  <main class="belge">
+<article lang="tr">
+<h1>Stok+ Gizlilik Politikası</h1>
+<p>Google Play'de <b>Stok+</b> (com.rafbarkod.plus) adıyla yayımlanan Android uygulaması için geçerlidir.</p>
+<p class="yururluk">Son güncelleme: 14 Kasım 2026</p>
+
+  <div class="ozet">
+    <h2>Kısaca</h2>
+    <p>Sayım listeleriniz yalnızca telefonunuzda saklanır. Hesap açmanız gerekmez, bize ait bir sunucuya hiçbir
+       veri gönderilmez. Uygulama içindeki reklamlar ve abonelik ya da tek seferlik satın alma ödemesi Google tarafından yürütülür; bu iki konuda
+       Google'ın topladığı veriler aşağıda anlatılmıştır.</p>
+  </div>
+
+  <h2>1. Sorumlu kişi</h2>
+  <p>Stok+ bağımsız bir geliştirici tarafından yapılmıştır. Gizlilikle ilgili her konuda
+     <a href="mailto:yeepylabs@gmail.com">yeepylabs@gmail.com</a> adresinden ulaşabilirsiniz.</p>
+
+  <h2>2. Uygulamanın işlediği veriler</h2>
+  <table>
+    <tr><th>Kamera görüntüsü</th>
+        <td>Barkod ve etiket okumak için kullanılır. Görüntü <b>telefonun içinde</b>, çevrimdışı çalışan Google ML Kit
+            kütüphanesiyle işlenir; hiçbir yere gönderilmez ve kaydedilmez. Fotoğraftan barkod seçme özelliğinde,
+            seçtiğiniz fotoğraf da yalnızca telefonda işlenir.</td></tr>
+    <tr><th>Mikrofon</th>
+        <td>Yalnızca raf adını ya da adedi sesle söylemek istediğinizde, mikrofon düğmesine bastığınız sürece açılır.
+            Ses, Android'in kendi ses tanıma hizmetine (çoğu telefonda Google) iletilip yazıya çevrilir; bu aktarım
+            <a href="https://policies.google.com/privacy">Google'ın gizlilik politikasına</a> tabidir. Uygulama ses
+            kaydı tutmaz.</td></tr>
+    <tr><th>Sayım verileri</th>
+        <td>Listeler ve sayımlar (liste adları, barkodlar, parça adları, adetler, raf/koridor/kat bilgisi), raf düzeni,
+            kendi dosyanızdan yüklediğiniz ürün kataloğu ve değişiklik geçmişi telefonun kendi veritabanında tutulur.
+            Dışa aktardığınız dosyanın (Excel, CSV, PDF) nereye gideceğine (paylaşma, kaydetme) yalnızca siz karar
+            verirsiniz.</td></tr>
+    <tr><th>Açtığınız dosyalar</th>
+        <td>Ürün kataloğu olarak seçtiğiniz Excel dosyası ya da geri yüklemek için seçtiğiniz yedek dosyası yalnızca
+            telefonda okunur. Yedek dosyası ancak “Yedek al” seçeneğine dokunduğunuzda oluşturulur ve sizin
+            seçtiğiniz yere kaydedilir; geliştiriciye hiçbir zaman ulaşmaz. Yedeği geri yüklemek uygulamadaki verilerin
+            yerine geçer.</td></tr>
+    <tr><th>Harici barkod okuyucular</th>
+        <td>Bluetooth ya da el terminali okuyucuları klavye gibi çalışır; uygulama bunun için Bluetooth veya konum izni
+            istemez.</td></tr>
+    <tr><th>Satın alma durumu</th>
+        <td>“Abone mi, ömür boyu satın alındı mı, ödüllü reklam hakkı ne zamana kadar geçerli” bilgisi telefonda saklanır.</td></tr>
+    <tr><th>Dil seçimi</th>
+        <td>Seçtiğiniz uygulama dili telefonda saklanır.</td></tr>
+  </table>
+  <p>Uygulama konum bilgisi, rehber, dosya listesi ya da kişisel kimlik bilgisi toplamaz; analiz (analytics) ve çökme
+     raporlama kütüphanesi içermez.</p>
+
+  <h2>3. Reklamlar (Google AdMob)</h2>
+  <p>Ücretsiz kullanımda uygulama üç türde reklam gösterir: liste ekranlarının altında küçük bir <b>banner</b>,
+     tarama bittikten sonra arada bir (en fazla birkaç dakikada bir) <b>tam ekran reklam</b> ve kaydedilmiş bir listeyi
+     dışa aktarırken ya da fotoğraftan barkod eklerken isteğe bağlı <b>ödüllü reklam</b>. Tarama sırasında reklam
+     gösterilmez. Reklamlar <b>Google AdMob</b> tarafından gösterilir. AdMob bu sırada reklam kimliği (Advertising ID),
+     IP adresinden çıkarılan yaklaşık konum, cihaz ve uygulama bilgileri, uygulama etkileşimleri ve tanılama verileri
+     gibi verileri reklamı göstermek, ölçmek, analiz etmek ve kötüye kullanımı engellemek için işleyebilir. Ayrıntılar:
+     <a href="https://business.safety.google/privacy/">Google Reklam Gizliliği</a> ve
+     <a href="https://support.google.com/admob/answer/6128543">AdMob veri açıklamaları</a>.</p>
+  <p>Avrupa Ekonomik Alanı, Birleşik Krallık ve İsviçre'deki kullanıcılara, reklam SDK'sı başlatılmadan önce
+     Google'ın onay ekranı (User Messaging Platform) gösterilir; kişiselleştirilmiş reklam tercihinizi oradan,
+     ayrıca uygulamadaki Stok+ sayfasında çıkan “Reklam tercihleri” düğmesinden istediğiniz zaman değiştirebilirsiniz.
+     Her telefonda reklam kimliğini <i>Ayarlar &rsaquo; Google &rsaquo; Reklamlar</i>
+     bölümünden sıfırlayabilir ya da silebilirsiniz. Stok+ satın alan kullanıcılara hiçbir reklam gösterilmez.</p>
+
+  <h2>4. Abonelik, ömür boyu satın alma ve ödeme</h2>
+  <p>Aylık ve yıllık abonelik ile tek seferlik “Ömür boyu” seçeneği <b>Google Play Faturalandırma</b> ile satılır.
+     Ödeme tamamen Google Play üzerinde gerçekleşir; kart bilgileriniz, adınız ve fatura bilgileriniz uygulamaya hiç
+     ulaşmaz ve geliştirici tarafından görülmez. Google'ın bu sırada işlediği veriler
+     <a href="https://policies.google.com/privacy">Google Gizlilik Politikası</a> kapsamındadır. Aboneliğinizi
+     Play Store &rsaquo; Abonelikler bölümünden dilediğiniz zaman iptal edebilirsiniz; ömür boyu satın alma yenilenmez.</p>
+
+  <h2>5. Verilerin paylaşılması</h2>
+  <p>Geliştirici hiçbir veriyi satmaz, kiralamaz ya da üçüncü kişilere aktarmaz. Yukarıda sayılan üç hizmet dışında
+     veri alan kimse yoktur: Google AdMob (reklam), Google Play (ödeme) ve telefonunuzun ses tanıma hizmeti.</p>
+
+  <h2>6. Saklama ve silme</h2>
+  <p>Tüm sayım verileri telefonunuzda durur. Uygulamayı kaldırdığınızda ya da
+     <i>Ayarlar &rsaquo; Uygulamalar &rsaquo; Stok+ &rsaquo; Depolama &rsaquo; Verileri temizle</i> dediğinizde
+     bu veriler silinir. Bizde saklanan bir kopyası olmadığı için ayrıca bir silme talebi göndermenize gerek yoktur.
+     Telefonunuzun ayarlarında Android'in kendi cihaz yedeklemesi açıksa, Android uygulamanın verilerini kendi Google
+     hesabınızdaki yedeğe ekleyebilir; bu yedeği siz ve Google yönetirsiniz, geliştiricinin ona erişimi yoktur.</p>
+
+  <h2>7. Çocuklar</h2>
+  <p>Uygulama depo ve mağaza çalışanlarına yöneliktir; 13 yaşın altındaki çocuklara yönelik değildir ve onlardan
+     bilerek veri toplamaz.</p>
+
+  <h2>8. Haklarınız</h2>
+  <p>KVKK ve GDPR kapsamında verilerinize erişme, düzeltme ve silme haklarınız vardır. Uygulama verilerinizi
+     telefonunuzda tuttuğu için bu hakları doğrudan cihazınız üzerinden kullanabilirsiniz; yine de her türlü soru
+     için yukarıdaki e-posta adresine yazabilirsiniz.</p>
+
+  <h2>9. Değişiklikler</h2>
+  <p>Bu politika değişirse bu sayfa güncellenir ve yukarıdaki “son güncelleme” tarihi değiştirilir. Önemli
+     değişiklikler uygulama mağaza sayfasında da duyurulur.</p>
+</article>
+<article lang="en">
+<h1>Stok+ Privacy Policy</h1>
+<p>Applies to the Android application published on Google Play as <b>Stok+</b> (com.rafbarkod.plus).</p>
+<p class="yururluk">Last updated: 14 November 2026</p>
+
+  <div class="ozet">
+    <h2>In short</h2>
+    <p>Your inventory lists stay on your phone. There is no account and no server operated by the developer.
+       Ads and subscription payments are handled by Google; what Google collects in those two cases is described
+       below.</p>
+  </div>
+
+  <h2>1. Who is responsible</h2>
+  <p>Stok+ is made by an independent developer. For any privacy question, write to
+     <a href="mailto:yeepylabs@gmail.com">yeepylabs@gmail.com</a>.</p>
+
+  <h2>2. Data the app processes</h2>
+  <table>
+    <tr><th>Camera</th>
+        <td>Used to read barcodes and labels. Frames are processed <b>on the device</b> by Google ML Kit, which works
+            offline; they are never uploaded or stored. Photos you pick for barcode selection are also processed only
+            on the device.</td></tr>
+    <tr><th>Microphone</th>
+        <td>Enabled only while you hold the microphone button to dictate a shelf name or a quantity. The audio is
+            passed to the speech recognition service built into Android (Google on most phones) to be turned into
+            text; that transfer is governed by
+            <a href="https://policies.google.com/privacy">Google's privacy policy</a>. The app keeps no recordings.</td></tr>
+    <tr><th>Inventory data</th>
+        <td>Lists and counts (list names, barcodes, part names, quantities and shelf/aisle/level values), the shelf
+            layout, the product catalog you load from your own file, and the change history are kept in the app's own
+            database on the phone. You alone decide where an exported file (Excel, CSV, PDF) goes.</td></tr>
+    <tr><th>Files you open</th>
+        <td>An Excel stock list you pick as a product catalog, or a backup file you pick to restore, is read on the
+            device only. A backup file is created only when you tap "Back up data" and is saved to the place you
+            choose; the developer never receives it. Restoring a backup replaces the data in the app.</td></tr>
+    <tr><th>External barcode scanners</th>
+        <td>Bluetooth and handheld-terminal scanners work as a keyboard; the app requests no Bluetooth or location
+            permission for them.</td></tr>
+    <tr><th>Subscription state</th>
+        <td>Whether you are subscribed or bought the lifetime option, and until when a rewarded-ad window is valid, is stored on the phone.</td></tr>
+    <tr><th>Language choice</th>
+        <td>The app language you pick is stored on the phone.</td></tr>
+  </table>
+  <p>The app collects no location, contacts, file inventory or identity data, and contains no analytics or crash
+     reporting libraries.</p>
+
+  <h2>3. Advertising (Google AdMob)</h2>
+  <p>The free version shows three kinds of ads: a small <b>banner</b> under the list screens, an occasional
+     <b>full-screen ad</b> after a scanning session (at most once every few minutes), and an optional
+     <b>rewarded ad</b> when you export a saved list or add barcodes from a photo. No ads are shown while you are
+     scanning. Ads are served by <b>Google AdMob</b>, which may process your advertising ID, approximate location
+     derived from the IP address, device and app information, app interactions and diagnostics in order to deliver,
+     measure and analyse ads and to prevent abuse. See
+     <a href="https://business.safety.google/privacy/">Google Ads Privacy</a> and
+     <a href="https://support.google.com/admob/answer/6128543">AdMob data disclosures</a>.</p>
+  <p>Users in the EEA, the UK and Switzerland are shown Google's consent form (User Messaging Platform) before the
+     ads SDK starts; the choice can be changed at any time from the "Ad preferences" button on the Stok+ page in
+     the app. On any phone you can reset or delete the advertising ID under
+     <i>Settings &rsaquo; Google &rsaquo; Ads</i>. Users who buy Stok+ see no ads at all.</p>
+
+  <h2>4. Subscriptions, lifetime purchase and payment</h2>
+  <p>Monthly and yearly subscriptions and the one-time "Lifetime" option are sold through <b>Google Play Billing</b>.
+     Payment happens entirely inside Google Play; card details, your name and billing information never reach the app
+     and are not visible to the developer. Data Google processes is covered by the
+     <a href="https://policies.google.com/privacy">Google Privacy Policy</a>. You can cancel a subscription at any time
+     under Play Store &rsaquo; Subscriptions; the lifetime purchase does not renew.</p>
+
+  <h2>5. Sharing</h2>
+  <p>The developer does not sell, rent or transfer any data. Apart from the three services named above — Google AdMob
+     (ads), Google Play (payment) and your phone's speech recognition service — no one receives data from the app.</p>
+
+  <h2>6. Retention and deletion</h2>
+  <p>All inventory data lives on your phone. Uninstalling the app, or choosing
+     <i>Settings &rsaquo; Apps &rsaquo; Stok+ &rsaquo; Storage &rsaquo; Clear data</i>, deletes it. Since the developer
+     holds no copy, there is no deletion request to send. If Android's own device backup is turned on in the
+     phone's settings, Android may include the app's data in the backup of your own Google account; you and Google
+     manage that backup, and the developer has no access to it.</p>
+
+  <h2>7. Children</h2>
+  <p>The app is aimed at warehouse and retail staff. It is not directed at children under 13 and does not knowingly
+     collect data from them.</p>
+
+  <h2>8. Your rights</h2>
+  <p>Under GDPR and Turkish data protection law (KVKK) you have the right to access, correct and delete your data.
+     Because the data is kept on your own device, you can exercise these rights directly on the phone; you are still
+     welcome to write to the address above.</p>
+
+  <h2>9. Changes</h2>
+  <p>If this policy changes, this page is updated and the date above is changed. Significant changes are also noted
+     on the store listing.</p>
+</article>
+  </main>
+</body>
+</html>
