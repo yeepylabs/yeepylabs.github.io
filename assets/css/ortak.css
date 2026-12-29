@@ -50,14 +50,18 @@ html[data-acilis]:not([data-hazir]) { --film: 1px; } /* a page that can scroll d
 .harita a.ustunde { opacity: 1; }
 @media (hover: hover) { .harita a:hover { opacity: 1; } } /* a finger would leave it lit */
 .harita a::after { content: ''; content: '' / ''; width: calc(0.5rem + 0.875rem * var(--o, 0)); margin-left: calc(0.5rem + 0.875rem * (1 - var(--o, 0))); height: 2px; border-radius: 1px; background: currentcolor; }
-.harita span { white-space: nowrap; }
+/* at rest only the lines; the names and their box come with the mouse, the keyboard, a drag or a tap */
+.harita span { white-space: nowrap; opacity: 0; transition: opacity 0.3s; }
+.harita:not(.acik, .tutuldu, :has(:focus-visible)) { background: transparent; }
+.harita:is(.acik, .tutuldu, :has(:focus-visible)) span { opacity: 1; }
+@media (hover: hover) { .harita:hover { background: color-mix(in srgb, var(--zemin) 72%, transparent); } .harita:hover span { opacity: 1; } }
 .harita .durak { font-weight: 400; font-size: 0.75rem; min-height: 1.375rem; }
 .harita .duraklari { grid-template-rows: 0fr; transition: grid-template-rows 0.6s; }
 .harita .duraklari > div { grid-auto-rows: max-content; min-height: 0; overflow: hidden; visibility: hidden; transition: visibility 0.6s; }
 .harita .grup.acik .duraklari { grid-template-rows: 1fr; }
 .harita .grup.acik .duraklari > div { visibility: visible; }
 /* room for the names beside the text on the right */
-@media (min-width: 761px) and (min-aspect-ratio: 1001/1000) { :root { --harita: calc(7rem + env(safe-area-inset-right, 0px) - var(--bosluk)); } }
+@media (min-width: 761px) and (min-aspect-ratio: 1001/1000) { :root { --harita: calc(8.25rem + env(safe-area-inset-right, 0px) - var(--bosluk)); } }
 .ust, .yazi { position: absolute; }
 .ust { inset: 0 0 auto; display: flex; justify-content: space-between; align-items: baseline; gap: 2rem; padding: 1.75rem var(--bosluk); font-size: 1rem; }
 .ust-ad { font-size: 1.1875rem; font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
@@ -79,7 +83,12 @@ html[data-acilis]:not([data-hazir]) { --film: 1px; } /* a page that can scroll d
 /* A slider the visitor moves something with. */
 .on .sar { display: grid; gap: 0.625rem; margin-top: 1.75rem; }
 .sar label { font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.sar input { width: 100%; height: 1.75rem; margin: 0; accent-color: var(--yazi); cursor: ew-resize; }
+/* the same line as the one of the stops, and a flat round handle: no gradient, no shadow (they freeze Edge) */
+.sar input { -webkit-appearance: none; appearance: none; width: 100%; height: 1.75rem; margin: 0; background: transparent; color: var(--yazi); cursor: ew-resize; }
+.sar input::-webkit-slider-runnable-track { height: 2px; border-radius: 1px; background: color-mix(in srgb, currentcolor 30%, transparent); }
+.sar input::-webkit-slider-thumb { -webkit-appearance: none; width: 1.25rem; height: 1.25rem; margin-top: calc(1px - 0.625rem); border: 0; border-radius: 50%; background: var(--yazi); }
+.sar input::-moz-range-track { height: 2px; border-radius: 1px; background: color-mix(in srgb, currentcolor 30%, transparent); }
+.sar input::-moz-range-thumb { width: 1.25rem; height: 1.25rem; border: 0; border-radius: 50%; background: var(--yazi); }
 .sar input:focus-visible { outline: 2px solid currentcolor; outline-offset: 4px; border-radius: 4px; }
 
 /* The stops of a product's film. Equal columns, so the mark only has to move by its own width (film.js), in every language. */

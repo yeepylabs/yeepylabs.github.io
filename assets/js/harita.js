@@ -3,7 +3,7 @@
 // length of a row's line: it passes from row to row as the film does.
 import { cevir } from './dil.js';
 
-const TELEFON = matchMedia('(max-width: 760px), (max-aspect-ratio: 1/1)');
+const TELEFON = matchMedia('(max-width: 760px), (max-aspect-ratio: 1/1), (hover: none)'); // where a tap has to open the names first
 
 const nav = document.createElement('nav'); nav.className = 'harita'; nav.ariaLabel = 'Site haritası'; nav.dataset.enLabel = 'Site map';
 let ana, urunler = [];   // the home row; { yol, a, grup, duraklar } of every product
@@ -82,7 +82,7 @@ for (const ad of ['pointerup', 'pointercancel']) addEventListener(ad, () => {
   const { a, tuttu } = sur; sur = null; a?.classList.remove('ustunde'); nav.classList.remove('tutuldu');
   if (ad === 'pointerup' && tuttu && a && !burada(a)) { a.click(); nav.classList.remove('acik'); }
 });
-// a phone shows only the lines: the first tap opens the names
+// without a mouse only the lines are seen: the first tap opens the names
 nav.addEventListener('click', (e) => {
   if (e.isTrusted && TELEFON.matches && !nav.classList.contains('acik')) { e.preventDefault(); e.stopPropagation(); nav.classList.add('acik'); }
   else if (e.isTrusted) nav.classList.remove('acik');

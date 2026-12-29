@@ -26,7 +26,7 @@ html:has(> body > main[data-dunya=standby]) { background: #000; }
   .premium { margin-left: 0.625rem; color: var(--dugme); }
   .yan { width: 25rem; flex: none; }
   .yan p { margin-bottom: 1.5rem; font-size: 1.1875rem; line-height: 1.45; text-wrap: pretty; }
-  @media (min-width: 761px) and (min-aspect-ratio: 1001/1000) { &:not([data-lamba=kapali], [data-film]) .ust .ust-ad { color: #2b1303; } } /* sits on the lit lamp shade */
+  @media (min-width: 761px) and (min-aspect-ratio: 6/5) and (max-aspect-ratio: 9/5) { &:not([data-lamba=kapali], [data-film]) .ust .ust-ad { color: #2b1303; } } /* sits on the lit lamp shade; in wider and squarer windows the dark wall is behind it */
   &[data-gun] .ust { color: #2b1303; } /* the bright wall at 13:00 */
   @media (prefers-reduced-motion: no-preference) { .ust > * { transition: color 0.3s; } }
   @media (max-width: 760px), (max-aspect-ratio: 1/1) { .yazi { flex-direction: column; align-items: flex-start; gap: 1.5rem; } .yan { width: auto; } }

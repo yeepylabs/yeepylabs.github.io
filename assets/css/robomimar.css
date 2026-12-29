@@ -12,6 +12,7 @@ html:has(> body > main[data-dunya=robomimar]) { background: #efe6d6; }
   .ust nav a { padding: 0.25rem 0.625rem; margin: 0 -0.625rem; background: #f6eddc; border-radius: 0.375rem; opacity: 0.86; }
   .sol .ikinci { display: inline-block; margin-top: 0.5rem; }
   .sol .dugme + .ikinci { margin: 0 0 0 1.25rem; }
+  .bilgi .al { margin-right: auto; padding: calc(0.875rem - 1px) 1.25rem; border: 1px solid color-mix(in srgb, currentcolor 40%, transparent); border-radius: 999px; line-height: 1.25; } /* beside the download */
   /* narrow: the house starts right under the first stop's text */
   @media (max-width: 760px), (max-aspect-ratio: 1/1) { #baslangic { h1 { margin-bottom: 0.75rem; } .durum { margin-top: 0.625rem; } .dugme { margin-top: 0.625rem; padding-block: 0.5rem; } .ikinci { padding-block: 0.5rem; } } }
   /* the info stop is one screen: low windows go without the lesser lines, narrow and low ones set it tighter */
