@@ -261,7 +261,7 @@ export function vitrin(main) {
     ic.querySelector('h2').textContent = a.querySelector('b').textContent; p.textContent = y.textContent; p.dataset.en = y.dataset.en;
     return yap(dunyasi(a), ic);
   });
-  const son = parca(`<div class="yazi kapanis"><ul></ul><p class="iletisim"><a class="dugme" data-en="See on Google Play" href="${ilk.querySelector('.ust .dugme').getAttribute('href')}" target="_blank" rel="noopener">Google Play'de gör</a><a class="posta" href="mailto:yeepylabs@gmail.com">yeepylabs@gmail.com</a></p></div>`);
+  const son = parca(`<div class="yazi kapanis"><ul></ul><p class="iletisim"><a class="dugme" data-en="See on Google Play" href="${ilk.querySelector('.ust .dugme').getAttribute('href')}" target="_blank" rel="noopener">Google Play'de gör</a><a class="posta" href="mailto:destek@yeepylabs.com">destek@yeepylabs.com</a></p></div>`);
   for (const a of baglar) { const li = document.createElement('li'), k = a.cloneNode(false), b = document.createElement('b'); b.textContent = a.querySelector('b').textContent; k.append(b, satir(a)); li.append(k); son.firstElementChild.append(li); }
   yeni.push(yap(dunyasi(baglar.at(-1)), son));
   main.append(...yeni);
