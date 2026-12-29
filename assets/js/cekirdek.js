@@ -49,6 +49,7 @@ export function hizla() {
   }
   oranSimdi = hareketOrani();
 }
+let tartilan = 0;                              // ms, what `tart` has found
 /**
  * Before the first move: how long the card takes for `ciz`, an expensive moment of a move: on a touch device in full resolution, on a
  * computer as it moves. A weak one would otherwise only learn from its first moves, and those would stutter. Three at a time, as in a
@@ -62,7 +63,7 @@ export async function tart(ciz, serbest) {
     await new Promise(requestAnimationFrame); if (!serbest()) { tartildi = false; return; }
     const bas = performance.now(); for (let j = 0; j < 3; j++) ciz(); await bitsin(1); enAz = Math.min(enAz, (performance.now() - bas) / 3);
   }
-  sanilan = 0; kademeye(enAz > 15 ? 3 : enAz > 10 ? 2 : 0); // 18-25 ms on a Redmi Note 8 Pro, which cannot hold 60 frames a second above 1.25x
+  tartilan = enAz; sanilan = 0; kademeye(enAz > 15 ? 3 : enAz > 10 ? 2 : 0); // 18-25 ms on a Redmi Note 8 Pro, which cannot hold 60 frames a second above 1.25x
   if (!DOKUNMATIK) { oranSimdi = TAM_ORAN; return; }
   try { localStorage.setItem('kademe', kademe); } catch { /* the next visit starts in the middle */ }
 }
@@ -71,6 +72,8 @@ export function netlestir(serbest, ciz) {
   clearTimeout(bekleyen); bekleyen = setTimeout(() => { if (oranSimdi !== TAM_ORAN && serbest()) { oranSimdi = TAM_ORAN; ciz(); } }, 120);
 }
 
+/** The card was clearly too slow in the weighing. A strong one that was asleep comes up to 10 ms, the AMD Radeon needs 13. */
+export const kartZayif = () => tartilan > 12;
 /** A phone whose frames have come late in spite of a coarser picture. */
 export const zayif = () => DOKUNMATIK && basamak() > 1;
 let isinan = false;

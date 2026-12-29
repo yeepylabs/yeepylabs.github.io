@@ -32,6 +32,17 @@ export async function kur(oku) {
 
 export const dilDegisti = () => cevir(nav);
 
+/**
+ * The first page move froze Edge for up to 80 ms, once as the text began to fade and once as the stops of the map opened with their names
+ * hidden: let it paint both at rest, unseen, with a copy. The first only counts in a layer of its own, the second only without one (measured).
+ */
+export async function isit() {
+  if (!ana) return; const iz = nav.cloneNode(true), bekle = (ms) => new Promise((ok) => setTimeout(ok, ms)), gruplar = [...iz.querySelectorAll('.grup')], acik = gruplar.findIndex((g) => g.classList.contains('acik'));
+  iz.inert = true; iz.ariaHidden = 'true'; iz.style.cssText = 'opacity: 0.004; will-change: opacity; pointer-events: none'; iz.classList.add('acik'); document.body.append(iz); await bekle(400); // names and line in one half transparent row: painted like a button that fades
+  iz.classList.remove('acik'); iz.style.willChange = ''; await bekle(400);
+  gruplar.forEach((g, i) => g.classList.toggle('acik', i === (acik + 1) % gruplar.length)); await bekle(700); iz.remove();
+}
+
 /** The rows the states of the film on screen stand for, in order. */
 function sira() {
   if (yol === '/') return [ana, ...urunler.map((u) => u.a), urunler.at(-1).a];

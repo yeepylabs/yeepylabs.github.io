@@ -115,7 +115,7 @@ function dunyaCiz(r, d, w, h, { poz = null, uzak = 0, isik = 1, oda = 0, serit =
   d.gorulen?.(k); // a world that leaves out what lies outside the picture
   r.clear(); // only now: a world may just have drawn into maps of its own, and a phone would have to carry the picture back and forth for that
   // the studio travels with the camera, otherwise metal turns black as we go around it
-  if (d.don) cevir(d.don, k.quaternion.clone().multiply(d.kamera.quaternion.clone().invert()).multiply(new THREE.Quaternion().setFromAxisAngle(Y, don)));
+  if (d.don) cevir(d.don, k.quaternion.clone().multiply(d.kamera.quaternion.clone().invert()).multiply(new THREE.Quaternion().setFromAxisAngle(Y, don + (d.egim ?? 0) * (1 - uzak))));
   if (!d.karanlik) { k.layers.enableAll(); r.render(d.sahne, k); return; } // in one piece, so its sun and shadows reach everything
   if (oda < 1) {
     k.layers.set(ORTAM); r.render(d.sahne, k);

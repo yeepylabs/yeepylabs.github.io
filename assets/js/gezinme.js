@@ -215,10 +215,12 @@ function topla() {
       for (const yol of liste) { if (gecis || simdi !== bu || simdi.hal !== hal) return; await sayfa(yol).hazir.catch(() => {}); }
     }
     if (DOKUNMATIK) sakla('yuk', '');
+    if (!haritaIsindi && rahat()) { haritaIsindi = true; await harita.isit(); }
     for (const yol of liste) { if (simdi !== bu || !rahat()) return; await boyat(yol); }
     const { main, yon } = kat(simdi); if (!isindi && simdi === bu && rahat() && main) { isindi = true; isit(main, yon); }
   });
 }
+let haritaIsindi = false;                      // … and the stops of the map as they open
 let isindi = false;                            // the browser has been shown the change of the language (`isit`)
 
 // ---- moving
@@ -391,6 +393,8 @@ addEventListener('click', (e) => {
 
 /** A world at rest has changed something in its picture. A page move or a language change draws every frame anyway. */
 addEventListener('ciz', (e) => { if (kapali || gecis || dilde || !simdi.dunya || kat(simdi).dunya !== e.detail?.() || film.oynuyor()) return; hizla(); yenile(); netlestir(durgun, yenile); });
+/** The block of the home page mirrors its studio from another side: so little to draw that it stays in full resolution, and no text is touched. */
+addEventListener('yansi', (e) => { if (!kapali && !dilde && durgun() && simdi.dunya && kat(simdi).dunya === e.detail) dur(r, e.detail); });
 
 // ---- start: the whole site is loaded behind the brand name (`.acilis`, dil.js), then the light goes up
 const EN_COK = 10000, ACILIS = 1.7;           // ms after which the site opens with what is there; seconds the opening takes

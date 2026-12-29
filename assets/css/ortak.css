@@ -76,7 +76,12 @@ html[data-acilis]:not([data-hazir]) { --film: 1px; } /* a page that can scroll d
 .ust nav [rel=next]::after { content: ' →'; content: ' →' / ''; }
 :root { --metin: -apple-system, 'Inter', sans-serif; --bosluk: max(clamp(1.25rem, 3.4vw, 3.5rem), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); }
 
-.dugme { display: inline-block; padding: 0.875rem 1.5rem; border-radius: var(--kose, 999px); background: var(--dugme); color: var(--dugme-yazi); font-weight: 600; line-height: 1.25; white-space: nowrap; }
+/* a button answers the mouse and the finger with its tone only (no scale): --bas is the share of the text colour mixed in */
+@property --bas { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+.dugme { display: inline-block; padding: 0.875rem 1.5rem; border-radius: var(--kose, 999px); background: color-mix(in srgb, var(--dugme), var(--dugme-yazi) var(--bas, 0%)); color: var(--dugme-yazi); font-weight: 600; line-height: 1.25; white-space: nowrap; transition: --bas 0.2s; -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) { .dugme:hover { --bas: 12%; } }
+.dugme:active { --bas: 24%; transition: none; } /* at once */
+@media (pointer: coarse) { .dugme { transition: none; } } /* no colour fading on a phone: a move may be playing */
 .durum { font-weight: 500; }
 .ikinci { padding: 0.875rem 0; font-weight: 500; white-space: nowrap; }
 
